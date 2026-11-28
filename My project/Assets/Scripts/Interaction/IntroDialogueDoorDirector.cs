@@ -1,5 +1,6 @@
 using System.Collections;
 using UnityEngine;
+using TMPro;
 using ProjectRac.Player;
 using ProjectRac.UI;
 
@@ -14,7 +15,7 @@ namespace ProjectRac.Interaction
         [SerializeField] private VisualNovelDialogueUI visualNovelUI;
         [SerializeField] private Transform doorFocusTarget;
         [SerializeField] private CanvasGroup doorTextCanvasGroup;
-        [SerializeField] private UnityEngine.UI.Text doorTextLabel;
+        [SerializeField] private TMP_Text doorTextLabel;
 
         [Header("Dialogue Timing (1-Based Dialogue Numbers)")]
         [SerializeField] private int turnCameraAtDialogue = 3;
@@ -64,7 +65,7 @@ namespace ProjectRac.Interaction
             VisualNovelDialogueUI vnUI,
             Transform focusTarget,
             CanvasGroup canvasGroup,
-            UnityEngine.UI.Text label,
+            TMP_Text label,
             string message)
         {
             visualNovelUI = vnUI;

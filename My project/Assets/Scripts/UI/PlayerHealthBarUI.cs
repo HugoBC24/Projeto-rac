@@ -1,3 +1,4 @@
+﻿using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 using ProjectRac.Player;
@@ -10,7 +11,7 @@ namespace ProjectRac.UI
         [SerializeField] private PlayerHealth playerHealth;
         [SerializeField] private Slider healthSlider;
         [SerializeField] private Image fillImage;
-        [SerializeField] private Text valueText;
+        [SerializeField] private TMP_Text valueText;
 
         [Header("Visual Feedback")]
         [SerializeField] private Color normalColor = new Color(0.85f, 0.18f, 0.18f, 0.95f);
@@ -54,7 +55,7 @@ namespace ProjectRac.UI
             }
         }
 
-        public void SetUGUIReferences(Slider slider, Image fill, Text text)
+        public void SetUGUIReferences(Slider slider, Image fill, TMP_Text text)
         {
             healthSlider = slider;
             fillImage = fill;

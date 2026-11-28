@@ -52,6 +52,7 @@ namespace ProjectRac.Weapons
         public int ReserveAmmo => reserveAmmo;
         public int TotalAmmo => currentAmmo + reserveAmmo;
         public bool IsReloading => _isReloading;
+        public float ReloadProgress => _isReloading && reloadDuration > 0f ? Mathf.Clamp01(_reloadTimer / reloadDuration) : 0f;
         public Transform ShootPoint => shootPoint;
 
         private Camera _playerCamera;

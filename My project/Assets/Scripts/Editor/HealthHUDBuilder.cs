@@ -1,3 +1,4 @@
+﻿using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 using ProjectRac.Player;
@@ -72,13 +73,12 @@ namespace ProjectRac.Editor
             labelRt.anchoredPosition = new Vector2(2f, 6f);
             labelRt.sizeDelta = new Vector2(0f, 22f);
 
-            Text labelText = labelObj.AddComponent<Text>();
+            TextMeshProUGUI labelText = labelObj.AddComponent<TextMeshProUGUI>();
             labelText.text = "VIDA: 100 / 100";
             labelText.fontSize = 13;
-            labelText.fontStyle = FontStyle.Bold;
-            labelText.alignment = TextAnchor.MiddleLeft;
+            labelText.fontStyle = FontStyles.Bold;
+            labelText.alignment = TextAlignmentOptions.Left;
             labelText.color = Color.white;
-            labelText.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf") ?? Resources.GetBuiltinResource<Font>("Arial.ttf");
 
             Shadow textShadow = labelObj.AddComponent<Shadow>();
             textShadow.effectColor = new Color(0f, 0f, 0f, 0.9f);

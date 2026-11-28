@@ -1,3 +1,4 @@
+﻿using TMPro;
 using System;
 using System.Collections;
 using System.Collections.Generic;
@@ -25,8 +26,8 @@ namespace ProjectRac.UI
         [Header("UI Component References")]
         [SerializeField] private GameObject dialogueRoot;
         [SerializeField] private GameObject speakerNameBox;
-        [SerializeField] private UnityEngine.UI.Text speakerNameText;
-        [SerializeField] private UnityEngine.UI.Text dialogueText;
+        [SerializeField] private TMP_Text speakerNameText;
+        [SerializeField] private TMP_Text dialogueText;
         [SerializeField] private RectTransform dialogueTextRect;
         [SerializeField] private RectTransform continueIndicator;
         [SerializeField] private UnityEngine.UI.Image leftPortrait;
@@ -117,7 +118,7 @@ namespace ProjectRac.UI
         }
 
         public void BindComponents(
-            GameObject root, GameObject nameBox, UnityEngine.UI.Text nameText, UnityEngine.UI.Text bodyText,
+            GameObject root, GameObject nameBox, TMP_Text nameText, TMP_Text bodyText,
             RectTransform indicator, UnityEngine.UI.Image left, UnityEngine.UI.Image center, UnityEngine.UI.Image right)
         {
             dialogueRoot = root;
@@ -190,7 +191,7 @@ namespace ProjectRac.UI
             VisualNovelPortraitStage.ApplySafeTextMargins(dialogueTextRect, leftPortrait, rightPortrait);
 
             _currentFullText = line.text ?? "";
-            if (dialogueText != null) dialogueText.supportRichText = true;
+            if (dialogueText != null) dialogueText.richText = true;
 
             if (charactersPerSecond <= 0f || _currentFullText.Length == 0)
             {

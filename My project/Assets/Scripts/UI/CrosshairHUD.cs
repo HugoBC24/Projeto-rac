@@ -1,5 +1,6 @@
 using UnityEngine;
 using UnityEngine.UI;
+using TMPro;
 using ProjectRac.Puzzle;
 
 namespace ProjectRac.UI
@@ -8,7 +9,7 @@ namespace ProjectRac.UI
     {
         [Header("UI Component References")]
         [SerializeField] private Image crosshairImage;
-        [SerializeField] private Text promptText;
+        [SerializeField] private TMP_Text promptText;
 
         [Header("Customizable Crosshair Image (Inspector)")]
         [Tooltip("Assign any custom Sprite here to change the player crosshair.")]
@@ -58,7 +59,7 @@ namespace ProjectRac.UI
             ApplyVisualSettings();
         }
 
-        public void BindComponents(Image image, Text prompt)
+        public void BindComponents(Image image, TMP_Text prompt)
         {
             crosshairImage = image;
             promptText = prompt;
@@ -126,7 +127,7 @@ namespace ProjectRac.UI
 
             if (promptText == null)
             {
-                promptText = GetComponentInChildren<Text>();
+                promptText = GetComponentInChildren<TMP_Text>();
             }
         }
 

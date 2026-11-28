@@ -1,6 +1,7 @@
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
+using TMPro;
 using ProjectRac.Interaction;
 using ProjectRac.UI;
 
@@ -45,15 +46,14 @@ namespace ProjectRac.Editor.Map
             textRt.offsetMin = Vector2.zero;
             textRt.offsetMax = Vector2.zero;
 
-            var txt = textObj.AddComponent<UnityEngine.UI.Text>();
-            txt.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf") ?? Resources.GetBuiltinResource<Font>("Arial.ttf");
+            var txt = textObj.AddComponent<TextMeshProUGUI>();
             txt.text = "NAO HA SAIDA";
             txt.fontSize = 54;
-            txt.fontStyle = FontStyle.Bold;
-            txt.alignment = TextAnchor.MiddleCenter;
+            txt.fontStyle = FontStyles.Bold;
+            txt.alignment = TextAlignmentOptions.Center;
             txt.color = new Color(0.95f, 0.92f, 0.86f, 1f);
-            txt.horizontalOverflow = HorizontalWrapMode.Wrap;
-            txt.verticalOverflow = VerticalWrapMode.Overflow;
+            txt.textWrappingMode = TextWrappingModes.Normal;
+            txt.overflowMode = TextOverflowModes.Overflow;
             txt.raycastTarget = false;
 
             var shadow = textObj.AddComponent<UnityEngine.UI.Shadow>();

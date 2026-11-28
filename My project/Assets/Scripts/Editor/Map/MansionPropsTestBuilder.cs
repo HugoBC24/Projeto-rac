@@ -1,6 +1,7 @@
 using UnityEngine;
 using UnityEngine.UI;
 using UnityEditor;
+using TMPro;
 using UnityEditor.SceneManagement;
 using ProjectRac.Interaction;
 using ProjectRac.UI;
@@ -225,11 +226,11 @@ namespace ProjectRac.Editor.Map
             outline.effectColor = new Color(0.24f, 0.18f, 0.12f, 0.95f);
             outline.effectDistance = new Vector2(3f, -3f);
 
-            Text title = CreateLabel(card.transform, "TitleText", font, 28, FontStyle.Bold, TextAnchor.MiddleCenter,
+            TMP_Text title = CreateLabel(card.transform, "TitleText", 28, FontStyles.Bold, TextAlignmentOptions.Center,
                 new Color(0.18f, 0.13f, 0.09f, 1f), new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(36f, -92f), new Vector2(-36f, -24f));
-            Text body = CreateLabel(card.transform, "BodyText", font, 20, FontStyle.Normal, TextAnchor.UpperLeft,
+            TMP_Text body = CreateLabel(card.transform, "BodyText", 20, FontStyles.Normal, TextAlignmentOptions.TopLeft,
                 new Color(0.16f, 0.12f, 0.09f, 1f), new Vector2(0f, 0f), new Vector2(1f, 1f), new Vector2(44f, 78f), new Vector2(-44f, -108f));
-            Text hint = CreateLabel(card.transform, "HintText", font, 16, FontStyle.Bold, TextAnchor.MiddleCenter,
+            TMP_Text hint = CreateLabel(card.transform, "HintText", 16, FontStyles.Bold, TextAlignmentOptions.Center,
                 new Color(0.38f, 0.28f, 0.20f, 1f), new Vector2(0f, 0f), new Vector2(1f, 0f), new Vector2(36f, 20f), new Vector2(-36f, 56f));
 
             var ui = root.AddComponent<NoteInspectionUI>();
@@ -237,8 +238,8 @@ namespace ProjectRac.Editor.Map
             return ui;
         }
 
-        private static Text CreateLabel(
-            Transform parent, string name, Font font, int size, FontStyle style, TextAnchor align,
+        private static TMP_Text CreateLabel(
+            Transform parent, string name, int size, FontStyles style, TextAlignmentOptions align,
             Color color, Vector2 anchorMin, Vector2 anchorMax, Vector2 offsetMin, Vector2 offsetMax)
         {
             GameObject obj = new GameObject(name);
@@ -249,15 +250,14 @@ namespace ProjectRac.Editor.Map
             rt.offsetMin = offsetMin;
             rt.offsetMax = offsetMax;
 
-            var txt = obj.AddComponent<Text>();
-            txt.font = font;
+            var txt = obj.AddComponent<TextMeshProUGUI>();
             txt.fontSize = size;
             txt.fontStyle = style;
             txt.alignment = align;
             txt.color = color;
-            txt.horizontalOverflow = HorizontalWrapMode.Wrap;
-            txt.verticalOverflow = VerticalWrapMode.Overflow;
-            txt.lineSpacing = 1.25f;
+            txt.textWrappingMode = TextWrappingModes.Normal;
+            txt.overflowMode = TextOverflowModes.Overflow;
+            txt.lineSpacing = 12f;
             return txt;
         }
 

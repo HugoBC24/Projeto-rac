@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
+using TMPro;
 using ProjectRac.UI;
 
 namespace ProjectRac.Editor.UI
@@ -84,11 +85,10 @@ namespace ProjectRac.Editor.UI
             GameObject nameTextObj = new GameObject("SpeakerNameText");
             nameTextObj.transform.SetParent(nameBox.transform, false);
             StretchFull(nameTextObj.AddComponent<RectTransform>());
-            var nameText = nameTextObj.AddComponent<UnityEngine.UI.Text>();
-            nameText.font = font;
+            var nameText = nameTextObj.AddComponent<TextMeshProUGUI>();
             nameText.fontSize = 24;
-            nameText.fontStyle = FontStyle.Bold;
-            nameText.alignment = TextAnchor.MiddleCenter;
+            nameText.fontStyle = FontStyles.Bold;
+            nameText.alignment = TextAlignmentOptions.Center;
             nameText.color = Color.white;
             nameText.raycastTarget = false;
 
@@ -99,16 +99,15 @@ namespace ProjectRac.Editor.UI
             bodyRt.anchorMax = Vector2.one;
             bodyRt.offsetMin = new Vector2(44f, 28f);
             bodyRt.offsetMax = new Vector2(-460f, -26f);
-            var bodyText = bodyObj.AddComponent<UnityEngine.UI.Text>();
-            bodyText.font = font;
+            var bodyText = bodyObj.AddComponent<TextMeshProUGUI>();
             bodyText.fontSize = 30;
-            bodyText.fontStyle = FontStyle.Normal;
-            bodyText.alignment = TextAnchor.UpperLeft;
+            bodyText.fontStyle = FontStyles.Normal;
+            bodyText.alignment = TextAlignmentOptions.TopLeft;
             bodyText.color = Color.white;
-            bodyText.horizontalOverflow = HorizontalWrapMode.Wrap;
-            bodyText.verticalOverflow = VerticalWrapMode.Overflow;
-            bodyText.lineSpacing = 1.25f;
-            bodyText.supportRichText = true;
+            bodyText.textWrappingMode = TextWrappingModes.Normal;
+            bodyText.overflowMode = TextOverflowModes.Overflow;
+            bodyText.lineSpacing = 12f;
+            bodyText.richText = true;
             bodyText.raycastTarget = false;
             var shadow = bodyObj.AddComponent<UnityEngine.UI.Shadow>();
             shadow.effectColor = new Color(0f, 0f, 0f, 0.9f);

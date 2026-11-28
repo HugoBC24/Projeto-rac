@@ -1,3 +1,4 @@
+﻿using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 using UnityEngine.EventSystems;
@@ -145,13 +146,12 @@ namespace ProjectRac.Editor
             labelRt.anchoredPosition = new Vector2(2f, 6f);
             labelRt.sizeDelta = new Vector2(0f, 22f);
 
-            Text labelText = labelObj.AddComponent<Text>();
+            TextMeshProUGUI labelText = labelObj.AddComponent<TextMeshProUGUI>();
             labelText.text = "STAMINA: 100 / 100";
             labelText.fontSize = 13;
-            labelText.fontStyle = FontStyle.Bold;
-            labelText.alignment = TextAnchor.MiddleLeft;
+            labelText.fontStyle = FontStyles.Bold;
+            labelText.alignment = TextAlignmentOptions.Left;
             labelText.color = Color.white;
-            labelText.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf") ?? Resources.GetBuiltinResource<Font>("Arial.ttf");
 
             Shadow textShadow = labelObj.AddComponent<Shadow>();
             textShadow.effectColor = new Color(0f, 0f, 0f, 0.9f);
@@ -192,13 +192,12 @@ namespace ProjectRac.Editor
             promptRt.anchoredPosition = new Vector2(0f, -20f);
             promptRt.sizeDelta = new Vector2(300f, 30f);
 
-            Text promptText = promptObj.AddComponent<Text>();
+            TextMeshProUGUI promptText = promptObj.AddComponent<TextMeshProUGUI>();
             promptText.text = "";
-            promptText.fontSize = 14;
-            promptText.fontStyle = FontStyle.Bold;
-            promptText.alignment = TextAnchor.MiddleCenter;
+            promptText.fontSize = 16;
+            promptText.fontStyle = FontStyles.Bold;
+            promptText.alignment = TextAlignmentOptions.Center;
             promptText.color = Color.white;
-            promptText.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf") ?? Resources.GetBuiltinResource<Font>("Arial.ttf");
             promptText.raycastTarget = false;
 
             Shadow promptShadow = promptObj.AddComponent<Shadow>();

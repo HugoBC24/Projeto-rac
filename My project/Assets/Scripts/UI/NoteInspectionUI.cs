@@ -2,6 +2,7 @@ using System;
 using UnityEngine;
 using UnityEngine.UI;
 using UnityEngine.InputSystem;
+using TMPro;
 using ProjectRac.Interaction;
 using ProjectRac.Player;
 using ProjectRac.Weapons;
@@ -12,9 +13,9 @@ namespace ProjectRac.UI
     {
         [Header("UI Component References")]
         [SerializeField] private GameObject panelRoot;
-        [SerializeField] private Text titleText;
-        [SerializeField] private Text bodyText;
-        [SerializeField] private Text hintText;
+        [SerializeField] private TMP_Text titleText;
+        [SerializeField] private TMP_Text bodyText;
+        [SerializeField] private TMP_Text hintText;
 
         public static bool IsInspecting { get; private set; }
         public static event Action<InspectableNote> OnNoteClosed;
@@ -68,7 +69,7 @@ namespace ProjectRac.UI
             }
         }
 
-        public void BindComponents(GameObject root, Text title, Text body, Text hint)
+        public void BindComponents(GameObject root, TMP_Text title, TMP_Text body, TMP_Text hint)
         {
             panelRoot = root;
             titleText = title;
@@ -157,9 +158,9 @@ namespace ProjectRac.UI
 
         private void ResolveTextReferences()
         {
-            if (titleText == null) titleText = transform.Find("Backdrop/PaperCard/TitleText")?.GetComponent<Text>();
-            if (bodyText == null) bodyText = transform.Find("Backdrop/PaperCard/BodyText")?.GetComponent<Text>();
-            if (hintText == null) hintText = transform.Find("Backdrop/PaperCard/HintText")?.GetComponent<Text>();
+            if (titleText == null) titleText = transform.Find("Backdrop/PaperCard/TitleText")?.GetComponent<TMP_Text>();
+            if (bodyText == null) bodyText = transform.Find("Backdrop/PaperCard/BodyText")?.GetComponent<TMP_Text>();
+            if (hintText == null) hintText = transform.Find("Backdrop/PaperCard/HintText")?.GetComponent<TMP_Text>();
         }
 
         private void ResolvePlayerReferences()

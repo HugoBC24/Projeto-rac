@@ -1,6 +1,7 @@
 using UnityEngine;
 using UnityEngine.UI;
 using UnityEditor;
+using TMPro;
 using ProjectRac.UI;
 
 namespace ProjectRac.Editor
@@ -65,14 +66,14 @@ namespace ProjectRac.Editor
             nameRt.anchoredPosition = new Vector2(0f, -6f);
             nameRt.sizeDelta = new Vector2(180f, 22f);
 
-            Text nameText = nameObj.AddComponent<Text>();
+            TextMeshProUGUI nameText = nameObj.AddComponent<TextMeshProUGUI>();
             nameText.text = "ESTILINGUE";
-            nameText.font = defaultFont;
             nameText.fontSize = 13;
-            nameText.fontStyle = FontStyle.Bold;
-            nameText.alignment = TextAnchor.MiddleCenter;
+            nameText.fontStyle = FontStyles.Bold;
+            nameText.alignment = TextAlignmentOptions.Center;
             nameText.color = new Color(0.85f, 0.85f, 0.9f, 0.9f);
             nameText.raycastTarget = false;
+            nameObj.SetActive(false);
 
             // Ammo Count Text (Bottom Big)
             GameObject countObj = new GameObject("AmmoCount");
@@ -84,20 +85,15 @@ namespace ProjectRac.Editor
             countRt.anchoredPosition = new Vector2(0f, -10f);
             countRt.sizeDelta = new Vector2(180f, 38f);
 
-            Text countText = countObj.AddComponent<Text>();
+            TextMeshProUGUI countText = countObj.AddComponent<TextMeshProUGUI>();
             countText.text = "∞";
-            countText.font = defaultFont;
-            countText.fontSize = 28;
-            countText.fontStyle = FontStyle.Bold;
-            countText.alignment = TextAnchor.MiddleCenter;
+            countText.fontSize = 32;
+            countText.fontStyle = FontStyles.Bold;
+            countText.alignment = TextAlignmentOptions.Center;
             countText.color = Color.white;
             countText.raycastTarget = false;
 
-            Shadow countShadow = countObj.AddComponent<Shadow>();
-            countShadow.effectColor = new Color(0f, 0f, 0f, 0.85f);
-            countShadow.effectDistance = new Vector2(1.5f, -1.5f);
-
-            // Reload Status Text (Replaces AmmoCount when reloading)
+            // Reload Status Text (kept disabled; radial ring shows reload)
             GameObject reloadObj = new GameObject("ReloadStatus");
             reloadObj.transform.SetParent(ammoRoot.transform, false);
             RectTransform reloadRt = reloadObj.AddComponent<RectTransform>();
@@ -107,16 +103,16 @@ namespace ProjectRac.Editor
             reloadRt.anchoredPosition = new Vector2(0f, -10f);
             reloadRt.sizeDelta = new Vector2(180f, 34f);
 
-            Text reloadText = reloadObj.AddComponent<Text>();
-            reloadText.text = "RECARREGANDO...";
-            reloadText.font = defaultFont;
+            TextMeshProUGUI reloadText = reloadObj.AddComponent<TextMeshProUGUI>();
+            reloadText.text = "";
             reloadText.fontSize = 15;
-            reloadText.fontStyle = FontStyle.Bold;
-            reloadText.alignment = TextAnchor.MiddleCenter;
+            reloadText.fontStyle = FontStyles.Bold;
+            reloadText.alignment = TextAlignmentOptions.Center;
             reloadText.color = new Color(1f, 0.85f, 0.25f, 1f);
             reloadText.raycastTarget = false;
             reloadObj.SetActive(false);
 
+            bgImg.enabled = false;
             AmmoHUD hud = ammoRoot.AddComponent<AmmoHUD>();
             hud.BindComponents(group, bgImg, nameText, countText, reloadText);
 

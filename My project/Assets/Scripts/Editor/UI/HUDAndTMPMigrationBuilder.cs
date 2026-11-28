@@ -164,8 +164,13 @@ namespace ProjectRac.Editor.UI
             var vn = Object.FindAnyObjectByType<VisualNovelDialogueUI>(FindObjectsInactive.Include);
             if (vn == null) return;
             var so = new SerializedObject(vn);
-            var nameT = vn.transform.Find("DialogueBox/TextLayer/NameBox/SpeakerNameText")?.GetComponent<TMP_Text>();
-            var bodyT = vn.transform.Find("DialogueBox/TextLayer/DialogueText")?.GetComponent<TMP_Text>();
+            TMP_Text nameT = null, bodyT = null;
+            var allTexts = vn.GetComponentsInChildren<TMP_Text>(true);
+            for (int i = 0; i < allTexts.Length; i++)
+            {
+                if (allTexts[i].name == "SpeakerNameText") nameT = allTexts[i];
+                else if (allTexts[i].name == "DialogueText") bodyT = allTexts[i];
+            }
             if (nameT != null) so.FindProperty("speakerNameText").objectReferenceValue = nameT;
             if (bodyT != null) so.FindProperty("dialogueText").objectReferenceValue = bodyT;
             so.ApplyModifiedPropertiesWithoutUndo();

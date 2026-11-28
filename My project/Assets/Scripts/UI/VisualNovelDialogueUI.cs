@@ -58,6 +58,7 @@ namespace ProjectRac.UI
             IsActive = false;
             _isDialogueVisible = false;
             if (dialogueRoot == null) dialogueRoot = gameObject;
+            ResolveTextReferences();
 
             _audioSource = GetComponent<AudioSource>();
             if (_audioSource == null)
@@ -74,6 +75,17 @@ namespace ProjectRac.UI
             }
 
             SetVisualsVisible(false);
+        }
+
+        private void ResolveTextReferences()
+        {
+            if (speakerNameText != null && dialogueText != null) return;
+            var allTexts = GetComponentsInChildren<TMP_Text>(true);
+            for (int i = 0; i < allTexts.Length; i++)
+            {
+                if (speakerNameText == null && allTexts[i].name == "SpeakerNameText") speakerNameText = allTexts[i];
+                else if (dialogueText == null && allTexts[i].name == "DialogueText") dialogueText = allTexts[i];
+            }
         }
 
         private void Start()

@@ -1,5 +1,7 @@
 using UnityEngine;
 using UnityEngine.SceneManagement;
+using UnityEngine.UI;
+using ProjectRac.Save;
 #if UNITY_EDITOR
 using UnityEditor;
 #endif
@@ -10,6 +12,10 @@ namespace ProjectRac.UI
     {
         [Header("Scene Flow")]
         [SerializeField] private string startCutsceneSceneName = "StartCutscene";
+        [SerializeField] private string gameplaySceneName = "Game";
+
+        [Header("UI Buttons")]
+        [SerializeField] private Button continueButton;
 
         private void Awake()
         {
@@ -18,11 +24,37 @@ namespace ProjectRac.UI
             Cursor.visible = true;
         }
 
-        public void PlayGame()
+        private void Start()
+        {
+            if (continueButton != null)
+            {
+                bool hasSave = GameSaveManager.HasSaveFile();
+                continueButton.interactable = hasSave;
+            }
+        }
+
+        public void SetContinueButton(Button button)
+        {
+            continueButton = button;
+        }
+
+        public void ContinueGame()
+        {
+            if (!GameSaveManager.HasSaveFile()) return;
+            Time.timeScale = 1f;
+            GameSaveManager.LoadOnNextGameScene = true;
+            SceneManager.LoadScene(gameplaySceneName);
+        }
+
+        public void NewGame()
         {
             Time.timeScale = 1f;
+            GameSaveManager.LoadOnNextGameScene = false;
+            GameSaveManager.ResetSessionTracking();
             SceneManager.LoadScene(startCutsceneSceneName);
         }
+
+        public void PlayGame() => NewGame();
 
         public void QuitGame()
         {

@@ -28,6 +28,11 @@ namespace ProjectRac.Interaction
         public EnemyMeleeAI SpawnedEnemy => _spawnedEnemy;
         public int DialogueCount => ambushDialogues != null ? ambushDialogues.Count : 0;
 
+        public void MarkAlreadyTriggered()
+        {
+            _hasTriggered = true;
+        }
+
         private bool _hasTriggered;
         private EnemyMeleeAI _spawnedEnemy;
 

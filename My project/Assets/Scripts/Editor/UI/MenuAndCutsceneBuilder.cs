@@ -51,7 +51,9 @@ namespace ProjectRac.Editor.UI
             var sprites = new Sprite[7];
             for (int i = 0; i < 7; i++)
             {
-                string path = $"{ArtFolder}/cutscene{i + 1}.jpg";
+                string pngPath = $"{ArtFolder}/cutscene{i + 1}.png";
+                string jpgPath = $"{ArtFolder}/cutscene{i + 1}.jpg";
+                string path = System.IO.File.Exists(pngPath) ? pngPath : jpgPath;
                 var importer = AssetImporter.GetAtPath(path) as TextureImporter;
                 if (importer != null)
                 {
@@ -83,19 +85,23 @@ namespace ProjectRac.Editor.UI
             buttonColumn.transform.SetParent(canvasObj.transform, false);
             var colRt = buttonColumn.AddComponent<RectTransform>();
             colRt.anchorMin = colRt.anchorMax = colRt.pivot = new Vector2(0.5f, 0.5f);
-            colRt.anchoredPosition = new Vector2(0f, -60f);
-            colRt.sizeDelta = new Vector2(320f, 180f);
+            colRt.anchoredPosition = new Vector2(0f, -50f);
+            colRt.sizeDelta = new Vector2(340f, 260f);
 
             var layout = buttonColumn.AddComponent<VerticalLayoutGroup>();
-            layout.spacing = 22f;
+            layout.spacing = 20f;
             layout.childAlignment = TextAnchor.MiddleCenter;
             layout.childControlWidth = true;
             layout.childControlHeight = false;
             layout.childForceExpandWidth = true;
             layout.childForceExpandHeight = false;
 
-            Button playBtn = CreateMenuButton(buttonColumn.transform, "PlayButton", "PLAY", font);
-            UnityEventTools.AddPersistentListener(playBtn.onClick, controller.PlayGame);
+            Button continueBtn = CreateMenuButton(buttonColumn.transform, "ContinueButton", "CONTINUAR", font);
+            UnityEventTools.AddPersistentListener(continueBtn.onClick, controller.ContinueGame);
+            controller.SetContinueButton(continueBtn);
+
+            Button newGameBtn = CreateMenuButton(buttonColumn.transform, "NewGameButton", "NEW GAME", font);
+            UnityEventTools.AddPersistentListener(newGameBtn.onClick, controller.NewGame);
 
             Button quitBtn = CreateMenuButton(buttonColumn.transform, "QuitButton", "SAIR", font);
             UnityEventTools.AddPersistentListener(quitBtn.onClick, controller.QuitGame);
@@ -140,15 +146,37 @@ namespace ProjectRac.Editor.UI
             return btn;
         }
 
+        private static readonly Color VNBoxFillColor = new Color(0.01f, 0.01f, 0.01f, 0.94f);
+        private static readonly Color VNBorderColor = new Color(0.96f, 0.96f, 0.96f, 1f);
+
         private static int BuildStartCutsceneScene(Sprite[] sprites, TMP_FontAsset font)
         {
             var scene = EditorSceneManager.OpenScene(CutsceneScenePath, OpenSceneMode.Single);
             EnsureCameraAndEventSystem();
 
             GameObject oldCanvas = GameObject.Find("StartCutsceneCanvas");
-            if (oldCanvas != null) Object.DestroyImmediate(oldCanvas);
+            AudioClip preservedClip = null;
+            float preservedVolume = 1f;
+            if (oldCanvas != null)
+            {
+                var oldAudio = oldCanvas.GetComponent<AudioSource>();
+                if (oldAudio != null)
+                {
+                    preservedClip = oldAudio.clip;
+                    preservedVolume = oldAudio.volume;
+                }
+                Object.DestroyImmediate(oldCanvas);
+            }
 
             GameObject canvasObj = CreateScreenCanvas("StartCutsceneCanvas", 10);
+
+            // AudioSource for typing text audio (preserves any user-assigned AudioClip on rebuild)
+            var typingAudio = canvasObj.AddComponent<AudioSource>();
+            typingAudio.playOnAwake = false;
+            typingAudio.spatialBlend = 0f;
+            typingAudio.loop = true;
+            typingAudio.clip = preservedClip;
+            typingAudio.volume = preservedVolume;
 
             // Fullscreen background image
             GameObject bgObj = new GameObject("CutsceneBackground");
@@ -159,87 +187,111 @@ namespace ProjectRac.Editor.UI
             bgImg.preserveAspect = false;
             bgImg.raycastTarget = false;
 
-            // Visual Novel dialogue box at bottom
+            // Visual Novel dialogue box at bottom (exact same style as Game scene, without portraits or speaker name box)
             GameObject boxObj = new GameObject("DialogueBox");
             boxObj.transform.SetParent(canvasObj.transform, false);
             var boxRt = boxObj.AddComponent<RectTransform>();
-            boxRt.anchorMin = new Vector2(0.06f, 0.04f);
-            boxRt.anchorMax = new Vector2(0.94f, 0.28f);
+            boxRt.anchorMin = new Vector2(0.015f, 0.015f);
+            boxRt.anchorMax = new Vector2(0.985f, 0.285f);
             boxRt.offsetMin = Vector2.zero;
             boxRt.offsetMax = Vector2.zero;
             var boxImg = boxObj.AddComponent<Image>();
-            boxImg.color = new Color(0.05f, 0.05f, 0.07f, 0.88f);
+            boxImg.color = VNBoxFillColor;
             boxImg.raycastTarget = false;
-            var boxOutline = boxObj.AddComponent<Outline>();
-            boxOutline.effectColor = new Color(0.95f, 0.95f, 0.98f, 0.9f);
-            boxOutline.effectDistance = new Vector2(2f, -2f);
+            AddCrispWhiteBorder(boxObj.transform, 3f);
 
-            // Speaker name box
-            GameObject nameBox = new GameObject("NameBox");
+            // Speaker name box (exact same style as VisualNovelDialogueBuilder, without portraits)
+            GameObject nameBox = new GameObject("SpeakerNameBox");
             nameBox.transform.SetParent(boxObj.transform, false);
             var nameRt = nameBox.AddComponent<RectTransform>();
             nameRt.anchorMin = nameRt.anchorMax = new Vector2(0f, 1f);
             nameRt.pivot = new Vector2(0f, 0f);
             nameRt.anchoredPosition = new Vector2(24f, 6f);
-            nameRt.sizeDelta = new Vector2(260f, 48f);
+            nameRt.sizeDelta = new Vector2(320f, 48f);
             var nameBg = nameBox.AddComponent<Image>();
-            nameBg.color = new Color(0.05f, 0.05f, 0.07f, 0.94f);
+            nameBg.color = VNBoxFillColor;
             nameBg.raycastTarget = false;
-            var nameOutline = nameBox.AddComponent<Outline>();
-            nameOutline.effectColor = new Color(0.95f, 0.95f, 0.98f, 0.9f);
-            nameOutline.effectDistance = new Vector2(2f, -2f);
+            AddCrispWhiteBorder(nameBox.transform, 2.5f);
 
             GameObject nameTxtObj = new GameObject("SpeakerNameText");
             nameTxtObj.transform.SetParent(nameBox.transform, false);
             StretchFull(nameTxtObj.AddComponent<RectTransform>());
             var nameTmp = nameTxtObj.AddComponent<TextMeshProUGUI>();
             if (font != null) nameTmp.font = font;
-            nameTmp.fontSize = 26;
+            nameTmp.fontSize = 24;
             nameTmp.fontStyle = FontStyles.Bold;
             nameTmp.alignment = TextAlignmentOptions.Center;
             nameTmp.color = Color.white;
             nameTmp.raycastTarget = false;
             nameBox.SetActive(false);
 
-            // Body text
+            // Body text (exact same style as VisualNovelDialogueBuilder)
             GameObject bodyObj = new GameObject("DialogueText");
             bodyObj.transform.SetParent(boxObj.transform, false);
             var bodyRt = bodyObj.AddComponent<RectTransform>();
             bodyRt.anchorMin = Vector2.zero;
             bodyRt.anchorMax = Vector2.one;
-            bodyRt.offsetMin = new Vector2(36f, 28f);
-            bodyRt.offsetMax = new Vector2(-36f, -24f);
+            bodyRt.offsetMin = new Vector2(44f, 28f);
+            bodyRt.offsetMax = new Vector2(-44f, -26f);
             var bodyTmp = bodyObj.AddComponent<TextMeshProUGUI>();
             if (font != null) bodyTmp.font = font;
             bodyTmp.fontSize = 30;
+            bodyTmp.fontStyle = FontStyles.Normal;
             bodyTmp.alignment = TextAlignmentOptions.TopLeft;
             bodyTmp.color = Color.white;
             bodyTmp.textWrappingMode = TextWrappingModes.Normal;
+            bodyTmp.overflowMode = TextOverflowModes.Overflow;
+            bodyTmp.lineSpacing = 12f;
+            bodyTmp.richText = true;
             bodyTmp.raycastTarget = false;
+            var shadow = bodyObj.AddComponent<Shadow>();
+            shadow.effectColor = new Color(0f, 0f, 0f, 0.9f);
+            shadow.effectDistance = new Vector2(1.5f, -1.5f);
 
-            // Continue indicator
+            // Continue indicator (same white arrow sprite & bottom-center position as Game scene)
+            Sprite arrowSprite = VisualNovelPlaceholderArt.EnsureContinueArrow();
             GameObject indObj = new GameObject("ContinueIndicator");
             indObj.transform.SetParent(boxObj.transform, false);
             var indRt = indObj.AddComponent<RectTransform>();
-            indRt.anchorMin = indRt.anchorMax = new Vector2(1f, 0f);
-            indRt.pivot = new Vector2(1f, 0f);
-            indRt.anchoredPosition = new Vector2(-24f, 12f);
-            indRt.sizeDelta = new Vector2(40f, 30f);
-            var indTmp = indObj.AddComponent<TextMeshProUGUI>();
-            if (font != null) indTmp.font = font;
-            indTmp.text = "▼";
-            indTmp.fontSize = 22;
-            indTmp.alignment = TextAlignmentOptions.Center;
-            indTmp.color = Color.white;
-            indTmp.raycastTarget = false;
+            indRt.anchorMin = indRt.anchorMax = new Vector2(0.5f, 0f);
+            indRt.pivot = new Vector2(0.5f, 0.5f);
+            indRt.anchoredPosition = new Vector2(0f, 2f);
+            indRt.sizeDelta = new Vector2(26f, 16f);
+            var indImg = indObj.AddComponent<Image>();
+            indImg.sprite = arrowSprite;
+            indImg.color = Color.white;
+            indImg.preserveAspect = true;
+            indImg.raycastTarget = false;
 
             var beats = BuildCutsceneBeats(sprites);
             var controller = canvasObj.AddComponent<StartCutsceneController>();
-            controller.Configure(bgImg, nameBox, nameTmp, bodyTmp, indObj, beats, "Game");
+            controller.Configure(bgImg, nameBox, nameTmp, bodyTmp, indObj, beats, "Game", typingAudio);
 
             EditorSceneManager.MarkSceneDirty(scene);
             EditorSceneManager.SaveScene(scene);
             return beats.Count;
+        }
+
+        private static void AddCrispWhiteBorder(Transform parent, float thickness)
+        {
+            CreateBorderEdge(parent, "Border_Top", new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0f, -thickness), Vector2.zero);
+            CreateBorderEdge(parent, "Border_Bottom", new Vector2(0f, 0f), new Vector2(1f, 0f), Vector2.zero, new Vector2(0f, thickness));
+            CreateBorderEdge(parent, "Border_Left", new Vector2(0f, 0f), new Vector2(0f, 1f), Vector2.zero, new Vector2(thickness, 0f));
+            CreateBorderEdge(parent, "Border_Right", new Vector2(1f, 0f), new Vector2(1f, 1f), new Vector2(-thickness, 0f), Vector2.zero);
+        }
+
+        private static void CreateBorderEdge(Transform parent, string name, Vector2 min, Vector2 max, Vector2 offsetMin, Vector2 offsetMax)
+        {
+            GameObject edge = new GameObject(name);
+            edge.transform.SetParent(parent, false);
+            var rt = edge.AddComponent<RectTransform>();
+            rt.anchorMin = min;
+            rt.anchorMax = max;
+            rt.offsetMin = offsetMin;
+            rt.offsetMax = offsetMax;
+            var img = edge.AddComponent<Image>();
+            img.color = VNBorderColor;
+            img.raycastTarget = false;
         }
 
         private static List<StartCutsceneController.CutsceneBeat> BuildCutsceneBeats(Sprite[] s)

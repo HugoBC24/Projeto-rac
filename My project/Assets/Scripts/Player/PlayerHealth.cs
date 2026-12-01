@@ -68,6 +68,13 @@ namespace ProjectRac.Player
             defaultRespawnPosition = position;
         }
 
+        public void SetCurrentHealth(float hp)
+        {
+            _isDead = false;
+            CurrentHealth = Mathf.Clamp(hp, 1f, maxHealth);
+            OnHealthChanged?.Invoke(CurrentHealth, maxHealth);
+        }
+
         private void Die()
         {
             _isDead = true;

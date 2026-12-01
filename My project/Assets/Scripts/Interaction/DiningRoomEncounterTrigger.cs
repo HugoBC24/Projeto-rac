@@ -24,6 +24,11 @@ namespace ProjectRac.Interaction
         public EnemyRangedAI MordomoEnemy => mordomoEnemy;
         public int DialogueCount => encounterDialogues != null ? encounterDialogues.Count : 0;
 
+        public void MarkAlreadyTriggered()
+        {
+            _hasTriggered = true;
+        }
+
         private bool _hasTriggered;
 
         public void Configure(

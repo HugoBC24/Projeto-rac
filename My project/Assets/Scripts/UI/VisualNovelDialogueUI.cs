@@ -90,6 +90,8 @@ namespace ProjectRac.UI
 
         private void Start()
         {
+            if (ProjectRac.Save.GameSaveManager.LoadOnNextGameScene) return;
+
             if (playOnStart && dialogueLines != null && dialogueLines.Count > 0)
             {
                 StartDialogue();

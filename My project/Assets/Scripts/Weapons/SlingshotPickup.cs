@@ -29,6 +29,8 @@ namespace ProjectRac.Weapons
 
             _isPickedUp = true;
             inventory.UnlockSlingshot(initialAmmo, autoEquip: true);
+            GetComponentInParent<DrawerController>()?.ClearContainedInteractable();
+            ProjectRac.Save.GameSaveManager.RecordCollectedPickup(transform);
 
             if (pickupSound != null)
             {

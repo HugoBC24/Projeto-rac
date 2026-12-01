@@ -153,5 +153,12 @@ namespace ProjectRac.Weapons
             hasShotgun = startShotgun;
             activeSlot = startSlingshot ? 1 : (startShotgun ? 2 : 0);
         }
+
+        public void RestoreLoadout(bool slingshot, bool shotgun, int desiredSlot)
+        {
+            hasSlingshot = slingshot;
+            hasShotgun = shotgun;
+            SelectSlot(desiredSlot, force: true);
+        }
     }
 }

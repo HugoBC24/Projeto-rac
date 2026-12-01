@@ -83,6 +83,18 @@ namespace ProjectRac.Weapons
             shootPoint = sp;
         }
 
+        public void SetCustomViewmodelPrefab(GameObject prefab)
+        {
+            customViewmodelPrefab = prefab;
+        }
+
+        public void SetAmmoState(int current, int reserve)
+        {
+            currentAmmo = Mathf.Clamp(current, 0, maxAmmo);
+            reserveAmmo = Mathf.Max(0, reserve);
+            if (IsEquipped) RefreshHUD();
+        }
+
         public void BindAmmoHUD(AmmoHUD hud)
         {
             ammoHUD = hud;

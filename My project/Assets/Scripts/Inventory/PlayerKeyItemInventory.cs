@@ -26,6 +26,18 @@ namespace ProjectRac.Inventory
             return !string.IsNullOrEmpty(itemId) && collectedItemIds.Contains(itemId);
         }
 
+        public bool AddKeyItem(string itemId)
+        {
+            if (string.IsNullOrEmpty(itemId) || collectedItemIds.Contains(itemId))
+            {
+                return false;
+            }
+
+            collectedItemIds.Add(itemId);
+            Debug.Log($"[PlayerKeyItemInventory] Item-chave coletado: {itemId}");
+            return true;
+        }
+
         public bool AddClockPiece(string pieceId)
         {
             if (!string.IsNullOrEmpty(pieceId) && collectedItemIds.Contains(pieceId))
@@ -42,6 +54,24 @@ namespace ProjectRac.Inventory
             OnClockPiecesChanged?.Invoke(clockPieceCount, TotalClockPiecesRequired);
             Debug.Log($"[PlayerKeyItemInventory] Peca de Relogio coletada ({clockPieceCount}/{TotalClockPiecesRequired}) [id={pieceId}]");
             return true;
+        }
+
+        public void RestoreState(int count, List<string> itemIds)
+        {
+            collectedItemIds.Clear();
+            if (itemIds != null)
+            {
+                for (int i = 0; i < itemIds.Count; i++)
+                {
+                    if (!string.IsNullOrEmpty(itemIds[i]) && !collectedItemIds.Contains(itemIds[i]))
+                    {
+                        collectedItemIds.Add(itemIds[i]);
+                    }
+                }
+            }
+
+            clockPieceCount = Mathf.Clamp(count, 0, TotalClockPiecesRequired);
+            OnClockPiecesChanged?.Invoke(clockPieceCount, TotalClockPiecesRequired);
         }
     }
 }

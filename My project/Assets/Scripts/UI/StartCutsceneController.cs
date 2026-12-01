@@ -31,7 +31,12 @@ namespace ProjectRac.UI
         [SerializeField] private GameObject continueIndicator;
 
         [Header("Typewriter")]
-        [SerializeField] private float charactersPerSecond = 45f;
+        [SerializeField] private float charactersPerSecond = 42f;
+
+        [Header("Typewriter Audio")]
+        [SerializeField] private AudioSource typingAudioSource;
+        [SerializeField] private bool loopAudioWhileTyping = true;
+        [SerializeField] private float blipMinInterval = 0.045f;
 
         [Header("Cutscene Beats")]
         [SerializeField] private List<CutsceneBeat> beats = new List<CutsceneBeat>();
@@ -44,6 +49,19 @@ namespace ProjectRac.UI
         private bool _finished;
         private Coroutine _typingRoutine;
         private string _currentFullText = "";
+        private RectTransform _continueRect;
+        private Vector2 _continueBasePos;
+        private bool _hasContinueBasePos;
+
+        private void Awake()
+        {
+            if (typingAudioSource == null)
+            {
+                typingAudioSource = GetComponent<AudioSource>();
+            }
+
+            CacheContinueIndicatorBasePos();
+        }
 
         public void Configure(
             Image bg,
@@ -52,7 +70,8 @@ namespace ProjectRac.UI
             TMP_Text bodyLabel,
             GameObject indicator,
             List<CutsceneBeat> cutsceneBeats,
-            string nextScene = "Game")
+            string nextScene = "Game",
+            AudioSource typingAudio = null)
         {
             backgroundImage = bg;
             nameBoxObject = nameBox;
@@ -61,6 +80,21 @@ namespace ProjectRac.UI
             continueIndicator = indicator;
             beats = cutsceneBeats;
             gameplaySceneName = nextScene;
+            if (typingAudio != null) typingAudioSource = typingAudio;
+            CacheContinueIndicatorBasePos();
+        }
+
+        private void CacheContinueIndicatorBasePos()
+        {
+            if (continueIndicator != null)
+            {
+                _continueRect = continueIndicator.GetComponent<RectTransform>();
+                if (_continueRect != null)
+                {
+                    _continueBasePos = _continueRect.anchoredPosition;
+                    _hasContinueBasePos = true;
+                }
+            }
         }
 
         private void Start()
@@ -78,9 +112,16 @@ namespace ProjectRac.UI
             ShowBeat(0);
         }
 
+        private void OnDisable()
+        {
+            StopTypingAudio();
+        }
+
         private void Update()
         {
             if (_finished) return;
+
+            AnimateContinueIndicator();
 
             bool advancePressed = false;
             var mouse = Mouse.current;
@@ -90,6 +131,12 @@ namespace ProjectRac.UI
             if (kb != null && (kb[Key.Space].wasPressedThisFrame || kb[Key.Enter].wasPressedThisFrame)) advancePressed = true;
 
             if (advancePressed) Advance();
+        }
+
+        private void AnimateContinueIndicator()
+        {
+            if (_continueRect == null || !continueIndicator.activeSelf || !_hasContinueBasePos) return;
+            _continueRect.anchoredPosition = _continueBasePos + new Vector2(0f, Mathf.Sin(Time.unscaledTime * 5.5f) * 3.5f);
         }
 
         public void Advance()
@@ -153,16 +200,36 @@ namespace ProjectRac.UI
                 dialogueText.maxVisibleCharacters = 0;
 
                 float visible = 0f;
+                int prevVisible = 0;
                 int total = fullText.Length;
+                float lastBlipTime = -10f;
+
+                if (total > 0) StartTypingAudio();
+
                 while (visible < total)
                 {
                     visible += Mathf.Max(10f, charactersPerSecond) * Time.unscaledDeltaTime;
-                    dialogueText.maxVisibleCharacters = Mathf.Min(total, Mathf.FloorToInt(visible));
+                    int nextVisible = Mathf.Min(total, Mathf.FloorToInt(visible));
+                    if (nextVisible > prevVisible)
+                    {
+                        if (!loopAudioWhileTyping && typingAudioSource != null && typingAudioSource.clip != null)
+                        {
+                            char latestChar = fullText[nextVisible - 1];
+                            if (!char.IsWhiteSpace(latestChar) && Time.unscaledTime - lastBlipTime >= blipMinInterval)
+                            {
+                                typingAudioSource.PlayOneShot(typingAudioSource.clip);
+                                lastBlipTime = Time.unscaledTime;
+                            }
+                        }
+                        prevVisible = nextVisible;
+                    }
+                    dialogueText.maxVisibleCharacters = nextVisible;
                     yield return null;
                 }
                 dialogueText.maxVisibleCharacters = total;
             }
 
+            StopTypingAudio();
             _isTyping = false;
             _typingRoutine = null;
             if (continueIndicator != null) continueIndicator.SetActive(true);
@@ -175,6 +242,7 @@ namespace ProjectRac.UI
                 StopCoroutine(_typingRoutine);
                 _typingRoutine = null;
             }
+            StopTypingAudio();
             if (dialogueText != null)
             {
                 dialogueText.text = _currentFullText;
@@ -184,8 +252,27 @@ namespace ProjectRac.UI
             if (continueIndicator != null) continueIndicator.SetActive(true);
         }
 
+        private void StartTypingAudio()
+        {
+            if (typingAudioSource == null || typingAudioSource.clip == null) return;
+            if (loopAudioWhileTyping)
+            {
+                typingAudioSource.loop = true;
+                if (!typingAudioSource.isPlaying) typingAudioSource.Play();
+            }
+        }
+
+        private void StopTypingAudio()
+        {
+            if (typingAudioSource != null && typingAudioSource.isPlaying)
+            {
+                typingAudioSource.Stop();
+            }
+        }
+
         private void LoadGameplayScene()
         {
+            StopTypingAudio();
             if (!string.IsNullOrEmpty(gameplaySceneName))
             {
                 SceneManager.LoadScene(gameplaySceneName);

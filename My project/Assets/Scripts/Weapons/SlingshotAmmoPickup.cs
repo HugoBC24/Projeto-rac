@@ -38,6 +38,8 @@ namespace ProjectRac.Weapons
                 drawer.ClearContainedInteractable();
             }
 
+            ProjectRac.Save.GameSaveManager.RecordCollectedPickup(transform);
+
             if (pickupSound != null)
             {
                 AudioSource.PlayClipAtPoint(pickupSound, transform.position, 0.9f);

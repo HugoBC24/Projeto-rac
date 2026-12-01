@@ -85,6 +85,7 @@ namespace ProjectRac.Weapons
             {
                 _isPickedUp = true;
                 inventory.UnlockShotgun(totalAmmo, autoEquip: true);
+                ProjectRac.Save.GameSaveManager.RecordCollectedPickup(transform);
 
                 if (pickupSound != null)
                 {

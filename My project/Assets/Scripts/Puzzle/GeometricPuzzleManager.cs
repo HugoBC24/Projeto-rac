@@ -116,6 +116,21 @@ namespace ProjectRac.Puzzle
             Debug.Log("[GeometricPuzzleManager] Puzzle resolvido! Peca de Relogio (1/3) liberada.");
         }
 
+        public void RestoreSolvedState(bool pieceAlreadyCollected)
+        {
+            IsSolved = true;
+            if (statues != null)
+            {
+                for (int i = 0; i < statues.Length; i++)
+                {
+                    if (statues[i] != null) statues[i].SetLockedSolved();
+                }
+            }
+
+            if (rewardSealCover != null) rewardSealCover.SetActive(false);
+            if (rewardClockPiece != null) rewardClockPiece.gameObject.SetActive(!pieceAlreadyCollected);
+        }
+
         private static void Shuffle(ShapeComponent2D[] array)
         {
             for (int i = array.Length - 1; i > 0; i--)

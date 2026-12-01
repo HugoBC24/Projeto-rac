@@ -1,5 +1,7 @@
 using UnityEngine;
 using UnityEngine.AI;
+using ProjectRac.Inventory;
+using ProjectRac.UI;
 
 namespace ProjectRac.Interaction
 {
@@ -12,6 +14,14 @@ namespace ProjectRac.Interaction
         [SerializeField] private float swingSpeed = 6f;
         [SerializeField] private bool startOpen = false;
         [SerializeField] private bool openAwayFromPlayer = true;
+
+        [Header("Lock & Key Settings")]
+        [SerializeField] private bool isLocked = false;
+        [SerializeField] private string requiredKeyId = "";
+        [SerializeField] private string lockedPrompt = "[E] Porta Trancada";
+        [SerializeField] private string lockedMessage = "A porta esta trancada. Preciso da chave.";
+        [SerializeField] private string unlockedMessage = "Porta destrancada!";
+        [SerializeField] private AudioClip lockedSound;
 
         [Header("Interaction Prompts")]
         [SerializeField] private string openPrompt = "[E] Abrir Porta";
@@ -26,7 +36,9 @@ namespace ProjectRac.Interaction
         [SerializeField] private bool allowEnemyOpen = true;
 
         public bool IsOpen { get; private set; }
-        public bool AllowEnemyOpen => allowEnemyOpen;
+        public bool IsLocked => isLocked;
+        public string RequiredKeyId => requiredKeyId;
+        public bool AllowEnemyOpen => allowEnemyOpen && !isLocked;
 
         private Quaternion _closedRotation;
         private Quaternion _targetRotation;
@@ -92,8 +104,24 @@ namespace ProjectRac.Interaction
             SyncNavMeshObstacle();
         }
 
+        public void ConfigureLock(bool locked, string keyId, string customLockedPrompt = null, string customLockedMessage = null)
+        {
+            isLocked = locked;
+            requiredKeyId = keyId ?? "";
+            if (!string.IsNullOrEmpty(customLockedPrompt)) lockedPrompt = customLockedPrompt;
+            if (!string.IsNullOrEmpty(customLockedMessage)) lockedMessage = customLockedMessage;
+            SyncNavMeshObstacle();
+        }
+
+        public void SetUnlocked(bool unlocked)
+        {
+            isLocked = !unlocked;
+            SyncNavMeshObstacle();
+        }
+
         public string GetInteractionPrompt()
         {
+            if (isLocked) return lockedPrompt;
             return IsOpen ? closePrompt : openPrompt;
         }
 
@@ -117,6 +145,24 @@ namespace ProjectRac.Interaction
         public void Open(Transform interactor = null)
         {
             if (IsOpen || doorPivot == null) return;
+
+            if (isLocked)
+            {
+                if (interactor == null) return;
+
+                var inventory = FindAnyObjectByType<PlayerKeyItemInventory>();
+                if (!string.IsNullOrEmpty(requiredKeyId) && inventory != null && inventory.HasItem(requiredKeyId))
+                {
+                    isLocked = false;
+                    FindAnyObjectByType<CrosshairHUD>()?.ShowTemporaryMessage(unlockedMessage, 3f);
+                }
+                else
+                {
+                    PlayClip(lockedSound);
+                    FindAnyObjectByType<CrosshairHUD>()?.ShowTemporaryMessage(lockedMessage, 3f);
+                    return;
+                }
+            }
 
             float directionSign = ResolveSwingDirection(interactor);
             IsOpen = true;
@@ -168,7 +214,7 @@ namespace ProjectRac.Interaction
             if (navMeshObstacle == null) return;
 
             // Keep NavMesh continuous through interior doorways that enemies are allowed to open.
-            bool shouldBlock = !IsOpen && !allowEnemyOpen;
+            bool shouldBlock = isLocked || (!IsOpen && !allowEnemyOpen);
             navMeshObstacle.carving = shouldBlock;
             navMeshObstacle.enabled = shouldBlock;
         }

@@ -134,6 +134,7 @@ namespace ProjectRac.Enemy
         {
             IsDead = true;
             if (_collider != null) _collider.enabled = false;
+            ProjectRac.Save.GameSaveManager.RecordDefeatedEnemy(transform);
 
             OnDeath?.Invoke();
             OnAnyEnemyDied?.Invoke(this);

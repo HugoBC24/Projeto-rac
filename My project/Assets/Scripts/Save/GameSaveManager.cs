@@ -164,6 +164,9 @@ namespace ProjectRac.Save
             var daughterPuzzle = UnityEngine.Object.FindAnyObjectByType<OrderPuzzleManager>(FindObjectsInactive.Include);
             if (daughterPuzzle != null) data.daughterPuzzleSolved = daughterPuzzle.IsSolved;
 
+            var candlestickPuzzle = UnityEngine.Object.FindAnyObjectByType<CandlestickPuzzleManager>(FindObjectsInactive.Include);
+            if (candlestickPuzzle != null) data.candlestickPuzzleSolved = candlestickPuzzle.IsSolved;
+
             // 5. Parents Chest
             var chest = UnityEngine.Object.FindAnyObjectByType<ChestController>(FindObjectsInactive.Include);
             if (chest != null)
@@ -285,6 +288,13 @@ namespace ProjectRac.Save
             {
                 bool daughterPieceCollected = data.collectedKeyItemIds.Contains("clock_piece_daughter_room");
                 daughterPuzzle.RestoreSolvedState(daughterPieceCollected);
+            }
+
+            var candlestickPuzzle = UnityEngine.Object.FindAnyObjectByType<CandlestickPuzzleManager>(FindObjectsInactive.Include);
+            if (candlestickPuzzle != null && data.candlestickPuzzleSolved)
+            {
+                bool candlestickPieceCollected = data.collectedKeyItemIds.Contains(CandlestickPuzzleManager.RewardClockPieceId);
+                candlestickPuzzle.RestoreSolvedState(candlestickPieceCollected);
             }
 
             // 6. Parents Chest

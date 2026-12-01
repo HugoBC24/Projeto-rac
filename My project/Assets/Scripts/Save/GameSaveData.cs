@@ -31,6 +31,7 @@ namespace ProjectRac.Save
         public bool introDialogueCompleted = true;
         public bool libraryPuzzleSolved;
         public bool daughterPuzzleSolved;
+        public bool candlestickPuzzleSolved;
 
         // Parents chest state
         public bool parentsChestPulledOut;

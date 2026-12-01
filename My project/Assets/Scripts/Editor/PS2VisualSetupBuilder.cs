@@ -205,17 +205,21 @@ namespace ProjectRac.Editor
                 dirLight.color = new Color(0.68f, 0.72f, 0.80f, 1f);
             }
 
-            GameObject mansion = GameObject.Find("MansionMap");
-            Transform lightsRoot = mansion != null ? mansion.transform.Find("Lighting") : null;
-            if (lightsRoot != null)
+            GameObject candleLighting = GameObject.Find("Mansion_CandleLighting");
+            if (candleLighting == null)
             {
-                var lights = lightsRoot.GetComponentsInChildren<Light>(true);
-                for (int i = 0; i < lights.Length; i++)
+                GameObject mansion = GameObject.Find("MansionMap");
+                Transform lightsRoot = mansion != null ? mansion.transform.Find("Lighting") : null;
+                if (lightsRoot != null)
                 {
-                    Undo.RecordObject(lights[i], "Tune Mansion Interior Lights");
-                    lights[i].color = new Color(1.0f, 0.91f, 0.74f, 1f);
-                    lights[i].intensity = 8.5f;
-                    lights[i].range = 14.0f;
+                    var lights = lightsRoot.GetComponentsInChildren<Light>(true);
+                    for (int i = 0; i < lights.Length; i++)
+                    {
+                        Undo.RecordObject(lights[i], "Tune Mansion Interior Lights");
+                        lights[i].color = new Color(1.0f, 0.91f, 0.74f, 1f);
+                        lights[i].intensity = 8.5f;
+                        lights[i].range = 14.0f;
+                    }
                 }
             }
         }

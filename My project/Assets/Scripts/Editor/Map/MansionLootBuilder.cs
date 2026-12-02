@@ -61,8 +61,9 @@ namespace ProjectRac.Editor.Map
 
             foreach (var d in drawers)
             {
-                if (d.name == "Drawer_Top" && d.transform.IsChildOf(d.transform.root)) topDrawer = d;
-                else if (d.name == "Drawer_Bottom" && d.transform.IsChildOf(d.transform.root)) bottomDrawer = d;
+                if (d.transform.parent == null || d.transform.parent.name != "Test_Dresser") continue;
+                if (d.name == "Drawer_Top") topDrawer = d;
+                else if (d.name == "Drawer_Bottom") bottomDrawer = d;
             }
 
             if (topDrawer != null)

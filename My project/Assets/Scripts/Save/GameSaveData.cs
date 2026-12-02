@@ -37,6 +37,15 @@ namespace ProjectRac.Save
         public bool parentsChestPulledOut;
         public bool parentsChestOpen;
 
+        // Attic hatch & clock state
+        public bool atticHatchUnlocked;
+        public bool atticLadderDeployed;
+        public int atticClockPlacedPieces;
+
+        // Pushable furniture state
+        public bool hasArmchairPosition;
+        public Vector3 armchairPosition;
+
         // World state (by unique hierarchy path)
         public List<string> collectedPickupNames = new List<string>();
         public List<string> openDoorNames = new List<string>();

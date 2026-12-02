@@ -10,6 +10,7 @@ namespace ProjectRac.Interaction
         [SerializeField] private float openAngleX = -105f;
         [SerializeField] private float openSpeed = 7f;
         [SerializeField] private Collider containedPickupCollider;
+        [SerializeField] private Collider[] additionalContainedColliders;
 
         [Header("Slide-Out Under Bed (Optional)")]
         [SerializeField] private bool requireSlideOutFirst = false;
@@ -101,6 +102,11 @@ namespace ProjectRac.Interaction
             containedPickupCollider = innerPickupCollider;
         }
 
+        public void SetAdditionalContainedColliders(Collider[] extras)
+        {
+            additionalContainedColliders = extras;
+        }
+
         public void ConfigureSlideOut(Vector3 worldOffset, float duration = 0.9f)
         {
             requireSlideOutFirst = true;
@@ -161,10 +167,25 @@ namespace ProjectRac.Interaction
         private bool TryGetActiveContainedInteractable(out IInteractable interactable)
         {
             interactable = null;
-            if (containedPickupCollider == null) return false;
-            if (!containedPickupCollider.gameObject.activeInHierarchy) return false;
-            interactable = containedPickupCollider.GetComponent<IInteractable>();
-            return interactable != null;
+            if (containedPickupCollider != null && containedPickupCollider.gameObject.activeInHierarchy)
+            {
+                interactable = containedPickupCollider.GetComponent<IInteractable>();
+                if (interactable != null) return true;
+            }
+
+            if (additionalContainedColliders != null)
+            {
+                for (int i = 0; i < additionalContainedColliders.Length; i++)
+                {
+                    var extra = additionalContainedColliders[i];
+                    if (extra != null && extra.gameObject.activeInHierarchy)
+                    {
+                        interactable = extra.GetComponent<IInteractable>();
+                        if (interactable != null) return true;
+                    }
+                }
+            }
+            return false;
         }
 
         private void StartSlideOut()
@@ -219,6 +240,13 @@ namespace ProjectRac.Interaction
         private void SetContainedPickupInteractable(bool enabledState)
         {
             if (containedPickupCollider != null) containedPickupCollider.enabled = enabledState;
+            if (additionalContainedColliders != null)
+            {
+                for (int i = 0; i < additionalContainedColliders.Length; i++)
+                {
+                    if (additionalContainedColliders[i] != null) additionalContainedColliders[i].enabled = enabledState;
+                }
+            }
         }
     }
 }

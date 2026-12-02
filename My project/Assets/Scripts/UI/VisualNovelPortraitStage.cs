@@ -6,8 +6,9 @@ namespace ProjectRac.UI
     internal static class VisualNovelPortraitStage
     {
         private const float BaseHorizontalPadding = 44f;
-        private const float PortraitClearancePadding = 500f;
-        private const float DualPortraitPadding = 475f;
+        private const float TargetPortraitHeight = 945f;
+        private const float MinPortraitWidth = 360f;
+        private const float MaxPortraitWidth = 1100f;
 
         public static void ClearAll(UnityEngine.UI.Image left, UnityEngine.UI.Image center, UnityEngine.UI.Image right)
         {
@@ -50,6 +51,12 @@ namespace ProjectRac.UI
             target.color = Color.white;
             target.preserveAspect = true;
 
+            // Keep uniform portrait height regardless of sprite aspect ratio (e.g. wider spriteBoss 1227x1536 vs 9:16 portraits).
+            float spriteHeight = Mathf.Max(1f, line.characterSprite.rect.height);
+            float aspect = line.characterSprite.rect.width / spriteHeight;
+            float targetWidth = Mathf.Clamp(TargetPortraitHeight * aspect, MinPortraitWidth, MaxPortraitWidth);
+            target.rectTransform.sizeDelta = new Vector2(targetWidth, TargetPortraitHeight);
+
             Vector3 scale = target.rectTransform.localScale;
             scale.x = line.flipHorizontal ? -Mathf.Abs(scale.x) : Mathf.Abs(scale.x);
             target.rectTransform.localScale = scale;
@@ -63,14 +70,9 @@ namespace ProjectRac.UI
         {
             if (textRect == null) return;
 
-            bool leftOn = left != null && left.gameObject.activeSelf;
-            bool rightOn = right != null && right.gameObject.activeSelf;
-
-            float leftPad = leftOn && rightOn ? DualPortraitPadding : (leftOn ? PortraitClearancePadding : BaseHorizontalPadding);
-            float rightPad = leftOn && rightOn ? DualPortraitPadding : (rightOn ? PortraitClearancePadding : BaseHorizontalPadding);
-
-            textRect.offsetMin = new Vector2(leftPad, 28f);
-            textRect.offsetMax = new Vector2(-rightPad, -26f);
+            // Portraits render behind the dialogue box, so text uses clean symmetric padding across the bar.
+            textRect.offsetMin = new Vector2(BaseHorizontalPadding, 28f);
+            textRect.offsetMax = new Vector2(-BaseHorizontalPadding, -26f);
         }
 
         private static void Hide(UnityEngine.UI.Image img)

@@ -57,7 +57,7 @@ namespace ProjectRac.Player
 
         private void Update()
         {
-            if (NoteInspectionUI.IsInspecting || VisualNovelDialogueUI.IsActive)
+            if (NoteInspectionUI.IsInspecting || VisualNovelDialogueUI.IsActive || Time.frameCount <= NoteInspectionUI.LastClosedFrame)
             {
                 if (_currentInteractable != null)
                 {

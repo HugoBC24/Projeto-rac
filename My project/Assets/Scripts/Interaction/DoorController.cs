@@ -19,9 +19,11 @@ namespace ProjectRac.Interaction
         [SerializeField] private bool isLocked = false;
         [SerializeField] private string requiredKeyId = "";
         [SerializeField] private string lockedPrompt = "[E] Porta Trancada";
+        [SerializeField] private string unlockPrompt = "[E] Usar Chave";
         [SerializeField] private string lockedMessage = "A porta esta trancada. Preciso da chave.";
         [SerializeField] private string unlockedMessage = "Porta destrancada!";
         [SerializeField] private AudioClip lockedSound;
+        [SerializeField] private AudioClip unlockSound;
 
         [Header("Interaction Prompts")]
         [SerializeField] private string openPrompt = "[E] Abrir Porta";
@@ -127,7 +129,15 @@ namespace ProjectRac.Interaction
 
         public string GetInteractionPrompt()
         {
-            if (isLocked) return lockedPrompt;
+            if (isLocked)
+            {
+                var inventory = FindAnyObjectByType<PlayerKeyItemInventory>();
+                if (!string.IsNullOrEmpty(requiredKeyId) && inventory != null && inventory.HasItem(requiredKeyId))
+                {
+                    return unlockPrompt;
+                }
+                return lockedPrompt;
+            }
             return IsOpen ? closePrompt : openPrompt;
         }
 
@@ -160,7 +170,11 @@ namespace ProjectRac.Interaction
                 if (!string.IsNullOrEmpty(requiredKeyId) && inventory != null && inventory.HasItem(requiredKeyId))
                 {
                     isLocked = false;
+                    SyncNavMeshObstacle();
+                    PlayClip(unlockSound != null ? unlockSound : lockedSound);
                     FindAnyObjectByType<CrosshairHUD>()?.ShowTemporaryMessage(unlockedMessage, 3f);
+                    // 2-step unlock: first press unlocks with key; second press opens the door.
+                    return;
                 }
                 else
                 {

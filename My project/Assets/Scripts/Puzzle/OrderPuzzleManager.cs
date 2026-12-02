@@ -17,6 +17,7 @@ namespace ProjectRac.Puzzle
 
         [Header("Reward")]
         [SerializeField] private GameObject rewardSealCover;
+        [SerializeField] private SecretPassageDoor secretPassageDoor;
         [SerializeField] private ClockPiecePickup rewardClockPiece;
         [SerializeField] private KeyItemPickup rewardKeyPickup;
         [SerializeField] private string solvedMessage = "Enigma resolvido! Uma peca do relogio e a Chave do Quarto dos Pais foram liberadas.";
@@ -72,6 +73,13 @@ namespace ProjectRac.Puzzle
             rewardKeyPickup = keyPickup;
         }
 
+        public void SetSecretPassageDoor(SecretPassageDoor door, ClockPiecePickup clockPiece = null, KeyItemPickup keyItem = null)
+        {
+            secretPassageDoor = door;
+            if (clockPiece != null) rewardClockPiece = clockPiece;
+            if (keyItem != null) rewardKeyPickup = keyItem;
+        }
+
         public void InteractWithSlot(OrderPuzzleSlot slot)
         {
             if (IsSolved || slot == null) return;
@@ -124,6 +132,7 @@ namespace ProjectRac.Puzzle
             HeldItem = null;
 
             if (rewardSealCover != null) rewardSealCover.SetActive(false);
+            if (secretPassageDoor != null) secretPassageDoor.OpenPassage(immediate: false);
             if (rewardClockPiece != null) rewardClockPiece.gameObject.SetActive(true);
             if (rewardKeyPickup != null) rewardKeyPickup.gameObject.SetActive(true);
 
@@ -157,6 +166,7 @@ namespace ProjectRac.Puzzle
             }
 
             if (rewardSealCover != null) rewardSealCover.SetActive(false);
+            if (secretPassageDoor != null) secretPassageDoor.OpenPassage(immediate: true);
             if (rewardClockPiece != null) rewardClockPiece.gameObject.SetActive(!pieceAlreadyCollected);
             if (rewardKeyPickup != null) rewardKeyPickup.gameObject.SetActive(!keyAlreadyCollected);
         }

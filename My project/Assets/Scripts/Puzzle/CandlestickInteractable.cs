@@ -25,8 +25,9 @@ namespace ProjectRac.Puzzle
         [SerializeField] private float stuckShakeAngle = 4.5f;
 
         [Header("Prompts & Feedback")]
-        [SerializeField] private string pullPrompt = "[E] Puxar Castical";
-        [SerializeField] private string fixedWallMessage = "Este castical esta firmemente preso a parede.";
+        [SerializeField] private string pullPrompt = "[E] Interagir";
+        [SerializeField] private string fixedWallMessage = "";
+
 
         [Header("Audio (Optional)")]
         [SerializeField] private AudioClip pullSound;

@@ -167,12 +167,32 @@ namespace ProjectRac.Save
             var candlestickPuzzle = UnityEngine.Object.FindAnyObjectByType<CandlestickPuzzleManager>(FindObjectsInactive.Include);
             if (candlestickPuzzle != null) data.candlestickPuzzleSolved = candlestickPuzzle.IsSolved;
 
-            // 5. Parents Chest
+            // 5. Parents Chest & Attic Hatch
             var chest = UnityEngine.Object.FindAnyObjectByType<ChestController>(FindObjectsInactive.Include);
             if (chest != null)
             {
                 data.parentsChestPulledOut = chest.IsPulledOut;
                 data.parentsChestOpen = chest.IsOpen;
+            }
+
+            var atticHatch = UnityEngine.Object.FindAnyObjectByType<AtticHatchLadder>(FindObjectsInactive.Include);
+            if (atticHatch != null)
+            {
+                data.atticHatchUnlocked = !atticHatch.IsLocked;
+                data.atticLadderDeployed = atticHatch.IsDeployed;
+            }
+
+            var atticClock = UnityEngine.Object.FindAnyObjectByType<AtticGrandClock>(FindObjectsInactive.Include);
+            if (atticClock != null)
+            {
+                data.atticClockPlacedPieces = atticClock.PlacedPieces;
+            }
+
+            var armchair = UnityEngine.Object.FindAnyObjectByType<AmnesiaPushableFurniture>(FindObjectsInactive.Include);
+            if (armchair != null)
+            {
+                data.hasArmchairPosition = true;
+                data.armchairPosition = armchair.transform.position;
             }
 
             // 6. Collected pickups (both runtime-destroyed and inactive pickups in scene)
@@ -261,6 +281,22 @@ namespace ProjectRac.Save
                 }
             }
 
+            foreach (var tr in UnityEngine.Object.FindObjectsByType<MaidRoomEncounterTrigger>(FindObjectsInactive.Include))
+            {
+                if (tr != null && (tr.HasTriggered || !tr.gameObject.activeInHierarchy))
+                {
+                    data.triggeredEventNames.Add(GetHierarchyPath(tr.transform));
+                }
+            }
+
+            foreach (var tr in UnityEngine.Object.FindObjectsByType<SecondFloorArrivalTrigger>(FindObjectsInactive.Include))
+            {
+                if (tr != null && (tr.HasTriggered || !tr.gameObject.activeInHierarchy))
+                {
+                    data.triggeredEventNames.Add(GetHierarchyPath(tr.transform));
+                }
+            }
+
             foreach (var tr in UnityEngine.Object.FindObjectsByType<SecondFloorArrivalTrigger>(FindObjectsInactive.Include))
             {
                 if (tr != null && (tr.HasTriggered || !tr.gameObject.activeInHierarchy))
@@ -340,11 +376,29 @@ namespace ProjectRac.Save
                 candlestickPuzzle.RestoreSolvedState(candlestickPieceCollected, maidKeyCollected);
             }
 
-            // 6. Parents Chest
+            // 6. Parents Chest & Attic Hatch
             var chest = UnityEngine.Object.FindAnyObjectByType<ChestController>(FindObjectsInactive.Include);
             if (chest != null)
             {
                 chest.RestoreState(data.parentsChestPulledOut, data.parentsChestOpen);
+            }
+
+            var atticHatch = UnityEngine.Object.FindAnyObjectByType<AtticHatchLadder>(FindObjectsInactive.Include);
+            if (atticHatch != null)
+            {
+                atticHatch.RestoreState(data.atticHatchUnlocked, data.atticLadderDeployed);
+            }
+
+            var atticClock = UnityEngine.Object.FindAnyObjectByType<AtticGrandClock>(FindObjectsInactive.Include);
+            if (atticClock != null)
+            {
+                atticClock.RestoreState(data.atticClockPlacedPieces);
+            }
+
+            if (data.hasArmchairPosition)
+            {
+                var armchair = UnityEngine.Object.FindAnyObjectByType<AmnesiaPushableFurniture>(FindObjectsInactive.Include);
+                if (armchair != null) armchair.transform.position = data.armchairPosition;
             }
 
             // Seed session registries from loaded save so subsequent saves preserve full history
@@ -477,6 +531,14 @@ namespace ProjectRac.Save
                     }
                 }
                 foreach (var tr in UnityEngine.Object.FindObjectsByType<FireplaceNoteAmbushTrigger>(FindObjectsInactive.Include))
+                {
+                    if (tr != null && evtSet.Contains(GetHierarchyPath(tr.transform))) tr.MarkAlreadyTriggered();
+                }
+                foreach (var tr in UnityEngine.Object.FindObjectsByType<MaidRoomEncounterTrigger>(FindObjectsInactive.Include))
+                {
+                    if (tr != null && evtSet.Contains(GetHierarchyPath(tr.transform))) tr.MarkAlreadyTriggered();
+                }
+                foreach (var tr in UnityEngine.Object.FindObjectsByType<SecondFloorArrivalTrigger>(FindObjectsInactive.Include))
                 {
                     if (tr != null && evtSet.Contains(GetHierarchyPath(tr.transform))) tr.MarkAlreadyTriggered();
                 }

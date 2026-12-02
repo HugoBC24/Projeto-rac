@@ -18,10 +18,12 @@ namespace ProjectRac.UI
         [SerializeField] private TMP_Text hintText;
 
         public static bool IsInspecting { get; private set; }
+        public static int LastClosedFrame { get; private set; } = -1;
         public static event Action<InspectableNote> OnNoteClosed;
 
         private FirstPersonController _fpsController;
         private FirstPersonCameraLook _cameraLook;
+        private PlayerInputHandler _inputHandler;
         private PlayerWeaponInventory _weaponInventory;
         private MonoBehaviour _pausedWeaponBehaviour;
         private CrosshairHUD _crosshairHUD;
@@ -32,6 +34,7 @@ namespace ProjectRac.UI
         private void Awake()
         {
             IsInspecting = false;
+            LastClosedFrame = -1;
             if (panelRoot == null) panelRoot = gameObject;
 
             _audioSource = GetComponent<AudioSource>();
@@ -81,6 +84,9 @@ namespace ProjectRac.UI
 
         public void OpenNote(string title, string body, AudioClip clip = null, InspectableNote sourceNote = null)
         {
+            // Prevent same-frame reopen when NoteInspectionUI.Update() closes a note before PlayerInteraction.Update() runs.
+            if (Time.frameCount <= LastClosedFrame) return;
+
             ResolveTextReferences();
             ResolvePlayerReferences();
 
@@ -112,6 +118,8 @@ namespace ProjectRac.UI
             InspectableNote closedNote = _currentNote;
             _currentNote = null;
             IsInspecting = false;
+            LastClosedFrame = Time.frameCount;
+            _inputHandler?.ClearBufferedInputs();
             SetPanelVisible(false);
             RestorePlayerControl();
             OnNoteClosed?.Invoke(closedNote);
@@ -184,6 +192,7 @@ namespace ProjectRac.UI
         {
             if (_fpsController == null) _fpsController = FindAnyObjectByType<FirstPersonController>();
             if (_cameraLook == null) _cameraLook = FindAnyObjectByType<FirstPersonCameraLook>();
+            if (_inputHandler == null) _inputHandler = FindAnyObjectByType<PlayerInputHandler>();
             if (_weaponInventory == null) _weaponInventory = FindAnyObjectByType<PlayerWeaponInventory>();
             if (_crosshairHUD == null) _crosshairHUD = FindAnyObjectByType<CrosshairHUD>();
         }

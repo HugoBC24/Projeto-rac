@@ -51,14 +51,7 @@ namespace ProjectRac.Editor.UI
             contentRoot.transform.SetParent(root.transform, false);
             StretchFull(contentRoot.AddComponent<RectTransform>());
 
-            // Layer 1 (Back): Classic RPG Maker / VN black dialogue box with crisp white border.
-            GameObject boxBackdrop = CreateBoxRect(contentRoot.transform, "DialogueBoxBackdrop");
-            var bgImg = boxBackdrop.AddComponent<UnityEngine.UI.Image>();
-            bgImg.color = BoxFillColor;
-            bgImg.raycastTarget = false;
-            AddCrispWhiteBorder(boxBackdrop.transform, 3f);
-
-            // Layer 2 (Middle): Tall character portraits rising from screen bottom over the box top border.
+            // Layer 1 (Back): Tall character portraits rising from screen bottom behind the dialogue box.
             GameObject stage = new GameObject("CharacterStage");
             stage.transform.SetParent(contentRoot.transform, false);
             StretchFull(stage.AddComponent<RectTransform>());
@@ -66,6 +59,13 @@ namespace ProjectRac.Editor.UI
             UnityEngine.UI.Image leftPortrait = CreatePortraitSlot(stage.transform, "LeftPortrait", new Vector2(0f, 0f), new Vector2(36f, 0f));
             UnityEngine.UI.Image centerPortrait = CreatePortraitSlot(stage.transform, "CenterPortrait", new Vector2(0.5f, 0f), new Vector2(0f, 0f));
             UnityEngine.UI.Image rightPortrait = CreatePortraitSlot(stage.transform, "RightPortrait", new Vector2(1f, 0f), new Vector2(-36f, 0f));
+
+            // Layer 2 (Middle): Classic RPG Maker / VN black dialogue box with crisp white border (in front of portraits).
+            GameObject boxBackdrop = CreateBoxRect(contentRoot.transform, "DialogueBoxBackdrop");
+            var bgImg = boxBackdrop.AddComponent<UnityEngine.UI.Image>();
+            bgImg.color = BoxFillColor;
+            bgImg.raycastTarget = false;
+            AddCrispWhiteBorder(boxBackdrop.transform, 3f);
 
             // Layer 3 (Front): Optional speaker nameplate, readable text with dynamic margins, and bottom white arrow.
             GameObject textLayer = CreateBoxRect(contentRoot.transform, "DialogueTextLayer");

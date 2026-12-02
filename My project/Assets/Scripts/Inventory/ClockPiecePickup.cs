@@ -14,6 +14,7 @@ namespace ProjectRac.Inventory
         [SerializeField] private float bobAmplitude = 0.04f;
         [SerializeField] private float bobFrequency = 2.0f;
         [SerializeField] private Transform visualRoot;
+        [SerializeField] private AudioClip pickupSound;
 
         public string PieceId => pieceId;
         public bool IsCollected => _collected;
@@ -66,6 +67,7 @@ namespace ProjectRac.Inventory
 
             inventory.AddClockPiece(pieceId);
             _collected = true;
+            if (pickupSound != null) AudioSource.PlayClipAtPoint(pickupSound, transform.position, 0.9f);
             ProjectRac.Save.GameSaveManager.RecordCollectedPickup(transform);
 
             var crosshair = FindAnyObjectByType<CrosshairHUD>();

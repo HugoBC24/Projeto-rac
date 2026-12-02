@@ -1,4 +1,5 @@
 using System.Collections;
+using System.Collections.Generic;
 using UnityEngine;
 using ProjectRac.Inventory;
 using ProjectRac.UI;
@@ -27,7 +28,7 @@ namespace ProjectRac.Puzzle
 
         [Header("Feedback Messages")]
         [SerializeField] private string wrongOrderMessage = "A ordem esta incorreta... os casticais voltaram ao lugar.";
-        [SerializeField] private string solvedMessage = "Os tres casticais destravaram o compartimento no Hall! A Peca do Relogio e a Chave do Quarto da Empregada foram liberadas.";
+        [SerializeField] private string solvedMessage = "Os tres casticais destravaram um compartimento secreto no Hall!";
 
         [Header("Audio (Optional)")]
         [SerializeField] private AudioClip stepSuccessSound;
@@ -40,6 +41,7 @@ namespace ProjectRac.Puzzle
 
         private int _currentStep;
         private AudioSource _audioSource;
+        private readonly HashSet<CandlestickInteractable> _pulledInCurrentAttempt = new HashSet<CandlestickInteractable>();
 
         private void Awake()
         {
@@ -49,6 +51,24 @@ namespace ProjectRac.Puzzle
                 _audioSource = gameObject.AddComponent<AudioSource>();
                 _audioSource.spatialBlend = 0f;
                 _audioSource.playOnAwake = false;
+            }
+
+            SyncMechanismCandlesticksFromScene();
+        }
+
+        public void SyncMechanismCandlesticksFromScene()
+        {
+            var all = FindObjectsByType<CandlestickInteractable>(FindObjectsInactive.Include);
+            var activeMechs = new List<CandlestickInteractable>();
+            for (int i = 0; i < all.Length; i++)
+            {
+                if (all[i] != null && all[i].IsMechanism) activeMechs.Add(all[i]);
+            }
+
+            if (activeMechs.Count > 0)
+            {
+                activeMechs.Sort((a, b) => a.SequenceOrder.CompareTo(b.SequenceOrder));
+                mechanismCandlesticks = activeMechs.ToArray();
             }
         }
 
@@ -77,6 +97,8 @@ namespace ProjectRac.Puzzle
         {
             if (IsSolved || IsResetting || candlestick == null) return;
 
+            _pulledInCurrentAttempt.Add(candlestick);
+
             int expectedOrder = _currentStep + 1;
             if (candlestick.SequenceOrder == expectedOrder)
             {
@@ -92,9 +114,6 @@ namespace ProjectRac.Puzzle
                 else
                 {
                     PlayClip(stepSuccessSound);
-                    FindAnyObjectByType<CrosshairHUD>()?.ShowTemporaryMessage(
-                        $"Um mecanismo ecoou pelas paredes... ({_currentStep}/{total})",
-                        2.8f);
                 }
                 return;
             }
@@ -118,6 +137,12 @@ namespace ProjectRac.Puzzle
                     }
                 }
             }
+
+            foreach (var pulled in _pulledInCurrentAttempt)
+            {
+                if (pulled != null) pulled.ResetLever();
+            }
+            _pulledInCurrentAttempt.Clear();
 
             PlayClip(resetSound);
             FindAnyObjectByType<CrosshairHUD>()?.ShowTemporaryMessage(wrongOrderMessage, 3.2f);

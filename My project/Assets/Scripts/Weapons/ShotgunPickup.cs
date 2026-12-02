@@ -1,5 +1,7 @@
+using System.Collections.Generic;
 using UnityEngine;
 using ProjectRac.Interaction;
+using ProjectRac.UI;
 
 namespace ProjectRac.Weapons
 {
@@ -17,7 +19,17 @@ namespace ProjectRac.Weapons
         [SerializeField] private int totalAmmo = 30;
         [SerializeField] private AudioClip pickupSound;
 
+        [Header("Visual Novel Dialogue (Optional)")]
+        [SerializeField] private VisualNovelDialogueUI visualNovelUI;
+        [SerializeField] private List<VisualNovelDialogueLine> pickupDialogues = new List<VisualNovelDialogueLine>();
+
         public void ConfigureAmmo(int ammo) => totalAmmo = Mathf.Max(1, ammo);
+
+        public void ConfigureDialogue(VisualNovelDialogueUI vnUI, List<VisualNovelDialogueLine> dialogues)
+        {
+            visualNovelUI = vnUI;
+            pickupDialogues = dialogues ?? new List<VisualNovelDialogueLine>();
+        }
 
         private GameObject _modelInstance;
         private bool _isPickedUp;
@@ -90,6 +102,15 @@ namespace ProjectRac.Weapons
                 if (pickupSound != null)
                 {
                     AudioSource.PlayClipAtPoint(pickupSound, transform.position, 1.0f);
+                }
+
+                if (pickupDialogues != null && pickupDialogues.Count > 0)
+                {
+                    if (visualNovelUI == null)
+                    {
+                        visualNovelUI = FindAnyObjectByType<VisualNovelDialogueUI>(FindObjectsInactive.Include);
+                    }
+                    visualNovelUI?.StartDialogue(pickupDialogues);
                 }
 
                 Destroy(gameObject);

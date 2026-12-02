@@ -21,7 +21,23 @@ namespace ProjectRac.Puzzle
         [SerializeField] private GameObject rewardSealCover;
         [SerializeField] private ClockPiecePickup rewardClockPiece;
 
+        [Header("Audio (Optional)")]
+        [SerializeField] private AudioClip swapSound;
+        [SerializeField] private AudioClip solvedSound;
+
         public bool IsSolved { get; private set; }
+        private AudioSource _audioSource;
+
+        private void Awake()
+        {
+            _audioSource = GetComponent<AudioSource>();
+            if (_audioSource == null)
+            {
+                _audioSource = gameObject.AddComponent<AudioSource>();
+                _audioSource.spatialBlend = 0.5f;
+                _audioSource.playOnAwake = false;
+            }
+        }
 
         private void Start()
         {
@@ -80,6 +96,7 @@ namespace ProjectRac.Puzzle
         public void OnStatuesSwapped()
         {
             if (IsSolved || statues == null || statues.Length < 3) return;
+            if (swapSound != null && _audioSource != null) _audioSource.PlayOneShot(swapSound, 0.85f);
 
             for (int i = 0; i < 3; i++)
             {
@@ -110,6 +127,8 @@ namespace ProjectRac.Puzzle
             {
                 rewardClockPiece.gameObject.SetActive(true);
             }
+
+            if (solvedSound != null && _audioSource != null) _audioSource.PlayOneShot(solvedSound, 0.9f);
 
             var crosshair = FindAnyObjectByType<CrosshairHUD>();
             crosshair?.ShowTemporaryMessage("Enigma da Biblioteca resolvido! Um compartimento se abriu.", 4f);

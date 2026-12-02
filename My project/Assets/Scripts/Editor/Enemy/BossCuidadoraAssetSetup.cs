@@ -162,6 +162,8 @@ namespace ProjectRac.Editor.Enemy
                 GameObject modelInst = (GameObject)PrefabUtility.InstantiatePrefab(modelAsset);
                 modelInst.name = "Boss_Model";
                 modelInst.transform.SetParent(root.transform, false);
+                // RIGBOSS has -90 deg Z in Blender (faces +X in Unity); -90 deg Y aligns her face with root +Z forward!
+                modelInst.transform.localRotation = Quaternion.Euler(0f, -90f, 0f);
                 NormalizeModelHeight(modelInst, 2.15f);
 
                 var anim = modelInst.GetComponentInChildren<Animator>() ?? modelInst.AddComponent<Animator>();

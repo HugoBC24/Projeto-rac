@@ -183,9 +183,26 @@ namespace ProjectRac.Save
             CollectInactivePaths<SlingshotPickup>(data.collectedPickupNames);
             CollectInactivePaths<ShotgunPickup>(data.collectedPickupNames);
             CollectInactivePaths<SlingshotAmmoPickup>(data.collectedPickupNames);
-            CollectInactivePaths<ClockPiecePickup>(data.collectedPickupNames);
+            // Clock pieces & keys can start inactive inside unsolved puzzle compartments,
+            // so only mark them collected when explicitly picked up or present in collectedKeyItemIds.
+            foreach (var cp in UnityEngine.Object.FindObjectsByType<ClockPiecePickup>(FindObjectsInactive.Include))
+            {
+                if (cp != null && (cp.IsCollected || data.collectedKeyItemIds.Contains(cp.PieceId)))
+                {
+                    string path = GetHierarchyPath(cp.transform);
+                    if (!data.collectedPickupNames.Contains(path)) data.collectedPickupNames.Add(path);
+                }
+            }
+            foreach (var kp in UnityEngine.Object.FindObjectsByType<KeyItemPickup>(FindObjectsInactive.Include))
+            {
+                if (kp != null && (kp.IsCollected || data.collectedKeyItemIds.Contains(kp.KeyId)))
+                {
+                    string path = GetHierarchyPath(kp.transform);
+                    if (!data.collectedPickupNames.Contains(path)) data.collectedPickupNames.Add(path);
+                }
+            }
 
-            // 7. Open & unlocked doors (by full hierarchy path so identically named leaves never collide)
+            // 7. Open & unlocked doors, drawers, and cabinets (by full hierarchy path)
             foreach (var door in UnityEngine.Object.FindObjectsByType<DoorController>(FindObjectsInactive.Include))
             {
                 if (door == null) continue;
@@ -195,6 +212,22 @@ namespace ProjectRac.Save
                 {
                     data.unlockedDoorPaths.Add(path);
                 }
+            }
+
+            foreach (var drawer in UnityEngine.Object.FindObjectsByType<DrawerController>(FindObjectsInactive.Include))
+            {
+                if (drawer != null && drawer.IsOpen)
+                {
+                    data.openDrawerPaths.Add(GetHierarchyPath(drawer.transform));
+                }
+            }
+
+            foreach (var cabinet in UnityEngine.Object.FindObjectsByType<CabinetController>(FindObjectsInactive.Include))
+            {
+                if (cabinet == null) continue;
+                string path = GetHierarchyPath(cabinet.transform);
+                if (cabinet.IsViewerLeftOpen) data.openCabinetLeftPaths.Add(path);
+                if (cabinet.IsViewerRightOpen) data.openCabinetRightPaths.Add(path);
             }
 
             // 8. Defeated enemies (both runtime-destroyed and inactive/dead enemies in scene)
@@ -221,6 +254,14 @@ namespace ProjectRac.Save
             }
 
             foreach (var tr in UnityEngine.Object.FindObjectsByType<FireplaceNoteAmbushTrigger>(FindObjectsInactive.Include))
+            {
+                if (tr != null && (tr.HasTriggered || !tr.gameObject.activeInHierarchy))
+                {
+                    data.triggeredEventNames.Add(GetHierarchyPath(tr.transform));
+                }
+            }
+
+            foreach (var tr in UnityEngine.Object.FindObjectsByType<SecondFloorArrivalTrigger>(FindObjectsInactive.Include))
             {
                 if (tr != null && (tr.HasTriggered || !tr.gameObject.activeInHierarchy))
                 {
@@ -286,15 +327,17 @@ namespace ProjectRac.Save
             var daughterPuzzle = UnityEngine.Object.FindAnyObjectByType<OrderPuzzleManager>(FindObjectsInactive.Include);
             if (daughterPuzzle != null && data.daughterPuzzleSolved)
             {
-                bool daughterPieceCollected = data.collectedKeyItemIds.Contains("clock_piece_daughter_room");
-                daughterPuzzle.RestoreSolvedState(daughterPieceCollected);
+                bool daughterPieceCollected = data.collectedKeyItemIds.Contains(OrderPuzzleManager.RewardClockPieceId);
+                bool parentsKeyCollected = data.collectedKeyItemIds.Contains(OrderPuzzleManager.RewardKeyId);
+                daughterPuzzle.RestoreSolvedState(daughterPieceCollected, parentsKeyCollected);
             }
 
             var candlestickPuzzle = UnityEngine.Object.FindAnyObjectByType<CandlestickPuzzleManager>(FindObjectsInactive.Include);
             if (candlestickPuzzle != null && data.candlestickPuzzleSolved)
             {
                 bool candlestickPieceCollected = data.collectedKeyItemIds.Contains(CandlestickPuzzleManager.RewardClockPieceId);
-                candlestickPuzzle.RestoreSolvedState(candlestickPieceCollected);
+                bool maidKeyCollected = data.collectedKeyItemIds.Contains(CandlestickPuzzleManager.RewardKeyId);
+                candlestickPuzzle.RestoreSolvedState(candlestickPieceCollected, maidKeyCollected);
             }
 
             // 6. Parents Chest
@@ -316,7 +359,7 @@ namespace ProjectRac.Save
                 foreach (string e in data.defeatedEnemyNames) RuntimeDefeatedEnemies.Add(e);
             }
 
-            // 7. Disable already-collected pickups (by full hierarchy path + weapon ownership safeguard)
+            // 7. Disable already-collected pickups (by full hierarchy path + inventory ownership safeguards)
             if (data.collectedPickupNames != null && data.collectedPickupNames.Count > 0)
             {
                 var set = new HashSet<string>(data.collectedPickupNames);
@@ -324,6 +367,25 @@ namespace ProjectRac.Save
                 DisableMatchingPaths<ShotgunPickup>(set);
                 DisableMatchingPaths<SlingshotAmmoPickup>(set);
                 DisableMatchingPaths<ClockPiecePickup>(set);
+                DisableMatchingPaths<KeyItemPickup>(set);
+            }
+            if (data.collectedKeyItemIds != null && data.collectedKeyItemIds.Count > 0)
+            {
+                var keySet = new HashSet<string>(data.collectedKeyItemIds);
+                foreach (var cp in UnityEngine.Object.FindObjectsByType<ClockPiecePickup>(FindObjectsInactive.Include))
+                {
+                    if (cp != null && !string.IsNullOrEmpty(cp.PieceId) && keySet.Contains(cp.PieceId))
+                    {
+                        DisablePickupAndClearDrawer(cp);
+                    }
+                }
+                foreach (var kp in UnityEngine.Object.FindObjectsByType<KeyItemPickup>(FindObjectsInactive.Include))
+                {
+                    if (kp != null && !string.IsNullOrEmpty(kp.KeyId) && keySet.Contains(kp.KeyId))
+                    {
+                        DisablePickupAndClearDrawer(kp);
+                    }
+                }
             }
             if (data.hasSlingshot)
             {
@@ -357,6 +419,36 @@ namespace ProjectRac.Save
                 }
             }
 
+            // 8b. Restore open drawers & cabinets
+            if (data.openDrawerPaths != null && data.openDrawerPaths.Count > 0)
+            {
+                var drawerSet = new HashSet<string>(data.openDrawerPaths);
+                foreach (var drawer in UnityEngine.Object.FindObjectsByType<DrawerController>(FindObjectsInactive.Include))
+                {
+                    if (drawer != null && drawerSet.Contains(GetHierarchyPath(drawer.transform)))
+                    {
+                        drawer.RestoreState(true);
+                    }
+                }
+            }
+
+            var cabLeftSet = data.openCabinetLeftPaths != null ? new HashSet<string>(data.openCabinetLeftPaths) : new HashSet<string>();
+            var cabRightSet = data.openCabinetRightPaths != null ? new HashSet<string>(data.openCabinetRightPaths) : new HashSet<string>();
+            if (cabLeftSet.Count > 0 || cabRightSet.Count > 0)
+            {
+                foreach (var cabinet in UnityEngine.Object.FindObjectsByType<CabinetController>(FindObjectsInactive.Include))
+                {
+                    if (cabinet == null) continue;
+                    string path = GetHierarchyPath(cabinet.transform);
+                    bool lOpen = cabLeftSet.Contains(path);
+                    bool rOpen = cabRightSet.Contains(path);
+                    if (lOpen || rOpen)
+                    {
+                        cabinet.RestoreState(lOpen, rOpen);
+                    }
+                }
+            }
+
             // 9. Disable defeated enemies (by full hierarchy path)
             var enemySet = data.defeatedEnemyNames != null ? new HashSet<string>(data.defeatedEnemyNames) : new HashSet<string>();
             if (enemySet.Count > 0)
@@ -385,6 +477,10 @@ namespace ProjectRac.Save
                     }
                 }
                 foreach (var tr in UnityEngine.Object.FindObjectsByType<FireplaceNoteAmbushTrigger>(FindObjectsInactive.Include))
+                {
+                    if (tr != null && evtSet.Contains(GetHierarchyPath(tr.transform))) tr.MarkAlreadyTriggered();
+                }
+                foreach (var tr in UnityEngine.Object.FindObjectsByType<SecondFloorArrivalTrigger>(FindObjectsInactive.Include))
                 {
                     if (tr != null && evtSet.Contains(GetHierarchyPath(tr.transform))) tr.MarkAlreadyTriggered();
                 }

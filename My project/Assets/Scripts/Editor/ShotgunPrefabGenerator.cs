@@ -7,6 +7,8 @@ namespace ProjectRac.Editor
     public static class ShotgunPrefabGenerator
     {
         public const string PrefabPath = "Assets/Prefabs/Shotgun_Viewmodel.prefab";
+        public const string WorldPrefabPath = "Assets/Prefabs/Shotgun_WorldModel.prefab";
+        public const string ShotgunFbxPath = "Assets/Models/Weapons/Escopeta.fbx";
         public const string ArmFbxPath = SlingshotPrefabGenerator.ArmFbxPath;
         public const string HandTexturePath = SlingshotPrefabGenerator.HandTexturePath;
 
@@ -18,33 +20,80 @@ namespace ProjectRac.Editor
         {
             EnsureFolder("Assets/Prefabs");
 
-            Material metalMat = GetOrCreateUrpMaterial($"{WeaponMaterialsFolder}/Mat_Shotgun_Metal.mat", new Color(0.25f, 0.26f, 0.28f), 0.35f, 0.65f);
-            Material woodMat = GetOrCreateUrpMaterial($"{WeaponMaterialsFolder}/Mat_Shotgun_Wood.mat", new Color(0.48f, 0.28f, 0.16f), 0.20f, 0f);
+            Material woodMat = GetOrCreateUrpMaterial($"{WeaponMaterialsFolder}/Mat_Escopeta_Wood.mat", new Color(0.154f, 0.053f, 0.03f), 0.59f, 0.146f);
+            Material metalMat = GetOrCreateUrpMaterial($"{WeaponMaterialsFolder}/Mat_Escopeta_Metal.mat", new Color(0.38f, 0.38f, 0.38f), 0.30f, 1.0f);
+            Material[] shotgunMaterials = new[] { woodMat, metalMat };
 
             GameObject root = new GameObject("Shotgun_Viewmodel");
 
-            // Double barrels
-            CreateShotgunPart(root.transform, PrimitiveType.Cylinder, "Barrel_Left",
-                new Vector3(-0.02f, 0f, 0.30f), Quaternion.Euler(90f, 0f, 0f), new Vector3(0.035f, 0.25f, 0.035f), metalMat);
-            CreateShotgunPart(root.transform, PrimitiveType.Cylinder, "Barrel_Right",
-                new Vector3(0.02f, 0f, 0.30f), Quaternion.Euler(90f, 0f, 0f), new Vector3(0.035f, 0.25f, 0.035f), metalMat);
-
-            // Wooden stock & forend grip
-            CreateShotgunPart(root.transform, PrimitiveType.Cube, "Stock",
-                new Vector3(0f, -0.04f, 0.05f), Quaternion.Euler(15f, 0f, 0f), new Vector3(0.06f, 0.09f, 0.25f), woodMat);
-            CreateShotgunPart(root.transform, PrimitiveType.Cube, "Forend",
-                new Vector3(0f, -0.03f, 0.28f), Quaternion.identity, new Vector3(0.068f, 0.045f, 0.19f), woodMat);
+            if (!AttachShotgunMesh(root.transform, shotgunMaterials, new Vector3(0f, 0f, 0.22f), Quaternion.Euler(0f, 180f, 0f), Vector3.one * 0.85f, UnityEngine.Rendering.ShadowCastingMode.Off))
+            {
+                // Fallback to primitives if FBX is missing
+                CreateShotgunPart(root.transform, PrimitiveType.Cylinder, "Barrel_Left",
+                    new Vector3(-0.02f, 0f, 0.30f), Quaternion.Euler(90f, 0f, 0f), new Vector3(0.035f, 0.25f, 0.035f), metalMat);
+                CreateShotgunPart(root.transform, PrimitiveType.Cylinder, "Barrel_Right",
+                    new Vector3(0.02f, 0f, 0.30f), Quaternion.Euler(90f, 0f, 0f), new Vector3(0.035f, 0.25f, 0.035f), metalMat);
+                CreateShotgunPart(root.transform, PrimitiveType.Cube, "Stock",
+                    new Vector3(0f, -0.04f, 0.05f), Quaternion.Euler(15f, 0f, 0f), new Vector3(0.06f, 0.09f, 0.25f), woodMat);
+                CreateShotgunPart(root.transform, PrimitiveType.Cube, "Forend",
+                    new Vector3(0f, -0.03f, 0.28f), Quaternion.identity, new Vector3(0.068f, 0.045f, 0.19f), woodMat);
+            }
 
             // Attach both protagonist arms (right hand on stock/grip, left hand supporting forend)
             AttachTwoHandedPlayerArms(root.transform);
 
             GameObject prefabAsset = PrefabUtility.SaveAsPrefabAsset(root, PrefabPath);
             Object.DestroyImmediate(root);
+
+            // Also generate world pickup prefab (without player arms)
+            GenerateWorldPrefab(shotgunMaterials);
+
             AssetDatabase.SaveAssets();
             AssetDatabase.Refresh();
 
-            Debug.Log($"[ShotgunPrefabGenerator] Prefab da escopeta com 2 bracos atualizado em: {PrefabPath}");
+            Debug.Log($"[ShotgunPrefabGenerator] Prefab da escopeta atualizado em: {PrefabPath}");
             return prefabAsset;
+        }
+
+        public static GameObject GenerateWorldPrefab(Material[] shotgunMaterials = null)
+        {
+            EnsureFolder("Assets/Prefabs");
+            if (shotgunMaterials == null)
+            {
+                Material woodMat = GetOrCreateUrpMaterial($"{WeaponMaterialsFolder}/Mat_Escopeta_Wood.mat", new Color(0.154f, 0.053f, 0.03f), 0.59f, 0.146f);
+                Material metalMat = GetOrCreateUrpMaterial($"{WeaponMaterialsFolder}/Mat_Escopeta_Metal.mat", new Color(0.38f, 0.38f, 0.38f), 0.30f, 1.0f);
+                shotgunMaterials = new[] { woodMat, metalMat };
+            }
+
+            GameObject worldRoot = new GameObject("Shotgun_WorldModel");
+            AttachShotgunMesh(worldRoot.transform, shotgunMaterials, new Vector3(0f, 0.08f, 0f), Quaternion.Euler(0f, 180f, 0f), Vector3.one, UnityEngine.Rendering.ShadowCastingMode.On);
+            GameObject worldPrefab = PrefabUtility.SaveAsPrefabAsset(worldRoot, WorldPrefabPath);
+            Object.DestroyImmediate(worldRoot);
+            return worldPrefab;
+        }
+
+        private static bool AttachShotgunMesh(
+            Transform parent, Material[] materials, Vector3 localPos, Quaternion localRot, Vector3 localScale,
+            UnityEngine.Rendering.ShadowCastingMode shadowMode)
+        {
+            GameObject fbx = AssetDatabase.LoadAssetAtPath<GameObject>(ShotgunFbxPath);
+            if (fbx == null) return false;
+            MeshFilter srcFilter = fbx.GetComponentInChildren<MeshFilter>();
+            if (srcFilter == null || srcFilter.sharedMesh == null) return false;
+
+            GameObject meshObj = new GameObject("Escopeta_Model");
+            meshObj.transform.SetParent(parent, false);
+            meshObj.transform.localPosition = localPos;
+            meshObj.transform.localRotation = localRot;
+            meshObj.transform.localScale = localScale;
+
+            var mf = meshObj.AddComponent<MeshFilter>();
+            mf.sharedMesh = srcFilter.sharedMesh;
+
+            var mr = meshObj.AddComponent<MeshRenderer>();
+            mr.sharedMaterials = materials;
+            mr.shadowCastingMode = shadowMode;
+            return true;
         }
 
         private static void AttachTwoHandedPlayerArms(Transform shotgunRoot)

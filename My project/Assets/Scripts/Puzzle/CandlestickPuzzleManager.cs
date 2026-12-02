@@ -12,6 +12,7 @@ namespace ProjectRac.Puzzle
     public class CandlestickPuzzleManager : MonoBehaviour
     {
         public const string RewardClockPieceId = "clock_piece_candlesticks";
+        public const string RewardKeyId = "key_quarto_maid";
 
         [Header("Mechanism Candlesticks (Order 1 -> 2 -> 3)")]
         [SerializeField] private CandlestickInteractable[] mechanismCandlesticks = new CandlestickInteractable[3];
@@ -22,10 +23,11 @@ namespace ProjectRac.Puzzle
         [Header("Reward (Hall Reliquary)")]
         [SerializeField] private GameObject rewardSealCover;
         [SerializeField] private ClockPiecePickup rewardClockPiece;
+        [SerializeField] private KeyItemPickup rewardKeyPickup;
 
         [Header("Feedback Messages")]
         [SerializeField] private string wrongOrderMessage = "A ordem esta incorreta... os casticais voltaram ao lugar.";
-        [SerializeField] private string solvedMessage = "Os tres casticais destravaram um compartimento secreto no Hall!";
+        [SerializeField] private string solvedMessage = "Os tres casticais destravaram o compartimento no Hall! A Peca do Relogio e a Chave do Quarto da Empregada foram liberadas.";
 
         [Header("Audio (Optional)")]
         [SerializeField] private AudioClip stepSuccessSound;
@@ -55,17 +57,20 @@ namespace ProjectRac.Puzzle
             if (IsSolved) return;
 
             if (rewardClockPiece != null) rewardClockPiece.gameObject.SetActive(false);
+            if (rewardKeyPickup != null) rewardKeyPickup.gameObject.SetActive(false);
             if (rewardSealCover != null) rewardSealCover.SetActive(true);
         }
 
         public void Configure(
             CandlestickInteractable[] mechanisms,
             GameObject sealCover,
-            ClockPiecePickup clockPiece)
+            ClockPiecePickup clockPiece,
+            KeyItemPickup keyPickup = null)
         {
             mechanismCandlesticks = mechanisms;
             rewardSealCover = sealCover;
             rewardClockPiece = clockPiece;
+            rewardKeyPickup = keyPickup;
         }
 
         public void OnCandlestickPulled(CandlestickInteractable candlestick)
@@ -137,6 +142,7 @@ namespace ProjectRac.Puzzle
 
             if (rewardSealCover != null) rewardSealCover.SetActive(false);
             if (rewardClockPiece != null) rewardClockPiece.gameObject.SetActive(true);
+            if (rewardKeyPickup != null) rewardKeyPickup.gameObject.SetActive(true);
 
             if (showFeedback)
             {
@@ -144,10 +150,10 @@ namespace ProjectRac.Puzzle
                 FindAnyObjectByType<CrosshairHUD>()?.ShowTemporaryMessage(solvedMessage, 4.5f);
             }
 
-            Debug.Log("[CandlestickPuzzleManager] Puzzle dos 3 casticais resolvido! 3a Peca de Relogio liberada no Hall.");
+            Debug.Log("[CandlestickPuzzleManager] Puzzle dos 3 casticais resolvido! Peca de Relogio e Chave do Quarto da Empregada liberadas no Hall.");
         }
 
-        public void RestoreSolvedState(bool pieceAlreadyCollected)
+        public void RestoreSolvedState(bool pieceAlreadyCollected, bool keyAlreadyCollected = false)
         {
             IsSolved = true;
             IsResetting = false;
@@ -166,6 +172,7 @@ namespace ProjectRac.Puzzle
 
             if (rewardSealCover != null) rewardSealCover.SetActive(false);
             if (rewardClockPiece != null) rewardClockPiece.gameObject.SetActive(!pieceAlreadyCollected);
+            if (rewardKeyPickup != null) rewardKeyPickup.gameObject.SetActive(!keyAlreadyCollected);
         }
 
         private void PlayClip(AudioClip clip)

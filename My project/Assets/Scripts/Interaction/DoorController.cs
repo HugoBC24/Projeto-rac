@@ -88,8 +88,14 @@ namespace ProjectRac.Interaction
             {
                 doorPivot.localRotation = _targetRotation;
                 _isMoving = false;
+                StopMotionAudio();
                 SyncNavMeshObstacle();
             }
+        }
+
+        private void OnDisable()
+        {
+            StopMotionAudio();
         }
 
         public void Configure(Transform pivot, NavMeshObstacle obstacle = null)
@@ -158,7 +164,7 @@ namespace ProjectRac.Interaction
                 }
                 else
                 {
-                    PlayClip(lockedSound);
+                    PlayOneShotClip(lockedSound);
                     FindAnyObjectByType<CrosshairHUD>()?.ShowTemporaryMessage(lockedMessage, 3f);
                     return;
                 }
@@ -223,7 +229,27 @@ namespace ProjectRac.Interaction
         {
             if (clip != null && _audioSource != null)
             {
+                _audioSource.Stop();
+                _audioSource.clip = clip;
+                _audioSource.volume = 0.85f;
+                _audioSource.Play();
+            }
+        }
+
+        private void PlayOneShotClip(AudioClip clip)
+        {
+            if (clip != null && _audioSource != null)
+            {
                 _audioSource.PlayOneShot(clip, 0.85f);
+            }
+        }
+
+        private void StopMotionAudio()
+        {
+            if (_audioSource != null && (_audioSource.clip == openSound || _audioSource.clip == closeSound))
+            {
+                _audioSource.Stop();
+                _audioSource.clip = null;
             }
         }
     }

@@ -101,6 +101,7 @@ namespace ProjectRac.UI
 
         private void OnDisable()
         {
+            StopVoiceAudio();
             if (IsActive)
             {
                 _gameplayLock.Restore();
@@ -207,6 +208,8 @@ namespace ProjectRac.UI
             _currentFullText = line.text ?? "";
             if (dialogueText != null) dialogueText.richText = true;
 
+            StopVoiceAudio();
+
             if (charactersPerSecond <= 0f || _currentFullText.Length == 0)
             {
                 CompleteCurrentLine();
@@ -217,12 +220,13 @@ namespace ProjectRac.UI
                 _isTyping = true;
                 ApplyRevealedText(0);
                 if (continueIndicator != null) continueIndicator.gameObject.SetActive(false);
-            }
 
-            if (line.voiceClip != null && _audioSource != null)
-            {
-                _audioSource.Stop();
-                _audioSource.PlayOneShot(line.voiceClip, 0.9f);
+                if (line.voiceClip != null && _audioSource != null)
+                {
+                    _audioSource.clip = line.voiceClip;
+                    _audioSource.volume = 0.9f;
+                    _audioSource.Play();
+                }
             }
 
             OnLineStarted?.Invoke(index, _isIntroSequence);
@@ -241,8 +245,18 @@ namespace ProjectRac.UI
         {
             _isTyping = false;
             _revealedChars = _currentFullText.Length;
+            StopVoiceAudio();
             if (dialogueText != null) dialogueText.text = _currentFullText;
             if (continueIndicator != null) continueIndicator.gameObject.SetActive(true);
+        }
+
+        private void StopVoiceAudio()
+        {
+            if (_audioSource != null)
+            {
+                _audioSource.Stop();
+                _audioSource.clip = null;
+            }
         }
 
         private void ApplyRevealedText(int visibleCount)
@@ -264,6 +278,7 @@ namespace ProjectRac.UI
         {
             _isDialogueVisible = false;
             _isTyping = false;
+            StopVoiceAudio();
             SetVisualsVisible(false);
             if (_restoreRoutine != null) StopCoroutine(_restoreRoutine);
             _restoreRoutine = StartCoroutine(RestoreControlAfterInputRelease());

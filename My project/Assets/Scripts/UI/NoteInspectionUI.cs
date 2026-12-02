@@ -48,6 +48,7 @@ namespace ProjectRac.UI
 
         private void OnDisable()
         {
+            StopNoteAudio();
             if (IsInspecting)
             {
                 RestorePlayerControl();
@@ -94,19 +95,35 @@ namespace ProjectRac.UI
             PausePlayerControl();
             SetPanelVisible(true);
 
-            if (clip != null && _audioSource != null) _audioSource.PlayOneShot(clip, 0.85f);
+            StopNoteAudio();
+            if (clip != null && _audioSource != null)
+            {
+                _audioSource.clip = clip;
+                _audioSource.volume = 0.85f;
+                _audioSource.Play();
+            }
         }
 
         public void CloseNote()
         {
             if (!IsInspecting) return;
 
+            StopNoteAudio();
             InspectableNote closedNote = _currentNote;
             _currentNote = null;
             IsInspecting = false;
             SetPanelVisible(false);
             RestorePlayerControl();
             OnNoteClosed?.Invoke(closedNote);
+        }
+
+        private void StopNoteAudio()
+        {
+            if (_audioSource != null)
+            {
+                _audioSource.Stop();
+                _audioSource.clip = null;
+            }
         }
 
         private void PausePlayerControl()

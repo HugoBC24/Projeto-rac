@@ -41,6 +41,9 @@ namespace ProjectRac.Save
         public List<string> collectedPickupNames = new List<string>();
         public List<string> openDoorNames = new List<string>();
         public List<string> unlockedDoorPaths = new List<string>();
+        public List<string> openDrawerPaths = new List<string>();
+        public List<string> openCabinetLeftPaths = new List<string>();
+        public List<string> openCabinetRightPaths = new List<string>();
         public List<string> defeatedEnemyNames = new List<string>();
         public List<string> triggeredEventNames = new List<string>();
     }

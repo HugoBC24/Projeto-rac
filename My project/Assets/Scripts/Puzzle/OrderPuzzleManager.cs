@@ -6,6 +6,9 @@ namespace ProjectRac.Puzzle
 {
     public class OrderPuzzleManager : MonoBehaviour
     {
+        public const string RewardClockPieceId = "clock_piece_daughter_room";
+        public const string RewardKeyId = "key_quarto_pais";
+
         [Header("Puzzle Slots (Order: 0 -> 1 -> 2)")]
         [SerializeField] private OrderPuzzleSlot[] slots = new OrderPuzzleSlot[3];
 
@@ -15,7 +18,8 @@ namespace ProjectRac.Puzzle
         [Header("Reward")]
         [SerializeField] private GameObject rewardSealCover;
         [SerializeField] private ClockPiecePickup rewardClockPiece;
-        [SerializeField] private string solvedMessage = "Enigma do Quarto da Filha resolvido! Uma peca do relogio foi liberada.";
+        [SerializeField] private KeyItemPickup rewardKeyPickup;
+        [SerializeField] private string solvedMessage = "Enigma resolvido! Uma peca do relogio e a Chave do Quarto dos Pais foram liberadas.";
 
         [Header("Audio (Optional)")]
         [SerializeField] private AudioClip placeSound;
@@ -42,6 +46,7 @@ namespace ProjectRac.Puzzle
             if (IsSolved) return;
 
             if (rewardClockPiece != null) rewardClockPiece.gameObject.SetActive(false);
+            if (rewardKeyPickup != null) rewardKeyPickup.gameObject.SetActive(false);
             if (rewardSealCover != null) rewardSealCover.SetActive(true);
 
             for (int i = 0; i < slots.Length && i < initialSlotItems.Length; i++)
@@ -57,12 +62,14 @@ namespace ProjectRac.Puzzle
             OrderPuzzleSlot[] puzzleSlots,
             OrderPuzzleItem[] startingItems,
             GameObject sealCover,
-            ClockPiecePickup clockPiece)
+            ClockPiecePickup clockPiece,
+            KeyItemPickup keyPickup = null)
         {
             slots = puzzleSlots;
             initialSlotItems = startingItems;
             rewardSealCover = sealCover;
             rewardClockPiece = clockPiece;
+            rewardKeyPickup = keyPickup;
         }
 
         public void InteractWithSlot(OrderPuzzleSlot slot)
@@ -118,6 +125,7 @@ namespace ProjectRac.Puzzle
 
             if (rewardSealCover != null) rewardSealCover.SetActive(false);
             if (rewardClockPiece != null) rewardClockPiece.gameObject.SetActive(true);
+            if (rewardKeyPickup != null) rewardKeyPickup.gameObject.SetActive(true);
 
             if (showFeedback)
             {
@@ -125,10 +133,10 @@ namespace ProjectRac.Puzzle
                 FindAnyObjectByType<CrosshairHUD>()?.ShowTemporaryMessage(solvedMessage, 4f);
             }
 
-            Debug.Log("[OrderPuzzleManager] Puzzle do Quarto da Filha resolvido!");
+            Debug.Log("[OrderPuzzleManager] Puzzle de ordem resolvido! Peca de relogio e Chave do Quarto dos Pais liberadas.");
         }
 
-        public void RestoreSolvedState(bool pieceAlreadyCollected)
+        public void RestoreSolvedState(bool pieceAlreadyCollected, bool keyAlreadyCollected = false)
         {
             IsSolved = true;
             HeldItem = null;
@@ -150,6 +158,7 @@ namespace ProjectRac.Puzzle
 
             if (rewardSealCover != null) rewardSealCover.SetActive(false);
             if (rewardClockPiece != null) rewardClockPiece.gameObject.SetActive(!pieceAlreadyCollected);
+            if (rewardKeyPickup != null) rewardKeyPickup.gameObject.SetActive(!keyAlreadyCollected);
         }
 
         private void PlayClip(AudioClip clip)

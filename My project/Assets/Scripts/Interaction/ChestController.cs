@@ -74,6 +74,7 @@ namespace ProjectRac.Interaction
                     transform.position = _slideTargetWorldPos;
                     _isSlidingOut = false;
                     _isPulledOut = true;
+                    StopMotionAudio();
                 }
                 return;
             }
@@ -85,7 +86,13 @@ namespace ProjectRac.Interaction
             {
                 lidPivot.localRotation = _targetRot;
                 _isAnimating = false;
+                StopMotionAudio();
             }
+        }
+
+        private void OnDisable()
+        {
+            StopMotionAudio();
         }
 
         public void Configure(Transform pivot, Collider innerPickupCollider)
@@ -166,7 +173,7 @@ namespace ProjectRac.Interaction
             _slideElapsed = 0f;
             _slideStartWorldPos = transform.position;
             _slideTargetWorldPos = _slideStartWorldPos + slideOutWorldOffset;
-            if (slideSound != null && _audioSource != null) _audioSource.PlayOneShot(slideSound, 0.85f);
+            PlayMotionAudio(slideSound);
         }
 
         public void Open()
@@ -176,7 +183,7 @@ namespace ProjectRac.Interaction
             _targetRot = _openRot;
             _isAnimating = true;
             SetContainedPickupInteractable(true);
-            if (openSound != null && _audioSource != null) _audioSource.PlayOneShot(openSound, 0.85f);
+            PlayMotionAudio(openSound);
         }
 
         public void Close()
@@ -186,7 +193,27 @@ namespace ProjectRac.Interaction
             _targetRot = _closedRot;
             _isAnimating = true;
             SetContainedPickupInteractable(false);
-            if (closeSound != null && _audioSource != null) _audioSource.PlayOneShot(closeSound, 0.85f);
+            PlayMotionAudio(closeSound);
+        }
+
+        private void PlayMotionAudio(AudioClip clip)
+        {
+            if (clip != null && _audioSource != null)
+            {
+                _audioSource.Stop();
+                _audioSource.clip = clip;
+                _audioSource.volume = 0.85f;
+                _audioSource.Play();
+            }
+        }
+
+        private void StopMotionAudio()
+        {
+            if (_audioSource != null)
+            {
+                _audioSource.Stop();
+                _audioSource.clip = null;
+            }
         }
 
         private void SetContainedPickupInteractable(bool enabledState)

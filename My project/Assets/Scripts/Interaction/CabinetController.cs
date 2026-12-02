@@ -69,7 +69,16 @@ namespace ProjectRac.Interaction
             bool rightDone = UpdatePivot(_viewerRightPivot, _viewerRightTargetRot, t);
             bool leftDone = UpdatePivot(_viewerLeftPivot, _viewerLeftTargetRot, t);
 
-            if (rightDone && leftDone) _isMoving = false;
+            if (rightDone && leftDone)
+            {
+                _isMoving = false;
+                StopMotionAudio();
+            }
+        }
+
+        private void OnDisable()
+        {
+            StopMotionAudio();
         }
 
         public void Configure(Transform leftPivot, Transform rightPivot = null, float leftAngle = -105f, float rightAngle = 105f)
@@ -213,6 +222,13 @@ namespace ProjectRac.Interaction
             PlayClip(closeSound);
         }
 
+        public void RestoreState(bool viewerLeftOpen, bool viewerRightOpen)
+        {
+            IsViewerLeftOpen = viewerLeftOpen && _viewerLeftPivot != null;
+            IsViewerRightOpen = viewerRightOpen && _viewerRightPivot != null;
+            ApplyTargetRotations(immediate: true);
+        }
+
         private void MapPivotsToViewerSides()
         {
             if (leftDoorPivot != null && rightDoorPivot != null)
@@ -279,7 +295,22 @@ namespace ProjectRac.Interaction
 
         private void PlayClip(AudioClip clip)
         {
-            if (clip != null && _audioSource != null) _audioSource.PlayOneShot(clip, 0.8f);
+            if (clip != null && _audioSource != null)
+            {
+                _audioSource.Stop();
+                _audioSource.clip = clip;
+                _audioSource.volume = 0.8f;
+                _audioSource.Play();
+            }
+        }
+
+        private void StopMotionAudio()
+        {
+            if (_audioSource != null)
+            {
+                _audioSource.Stop();
+                _audioSource.clip = null;
+            }
         }
     }
 }

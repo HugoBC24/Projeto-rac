@@ -22,12 +22,12 @@ namespace ProjectRac.Editor.Map
 
         private const string ClueNoteTitle = "Enigma das Tres Chamas";
         private const string ClueNoteBody =
-            "Tres chamas guardam a ultima peca do relogio desta casa.\n\n" +
+            "Tres chamas guardam a ultima peca do relogio e a chave do quarto da empregada.\n\n" +
             "Muitos casticais iluminam seus muros, mas apenas tres cedem ao toque — " +
             "e exigem ser puxados na ordem da rotina da familia:\n\n" +
             "1. Primeiro, onde o banquete era servido.\n" +
             "2. Segundo, onde o fogo da lareira aquecia a noite.\n" +
-            "3. Por fim, no andar de cima, onde os pais repousavam.\n\n" +
+            "3. Por fim, no andar de cima, no quarto da filha.\n\n" +
             "Um passo em falso fara as engrenagens recuarem.";
 
         [MenuItem("Tools/Build Mansion Candle Lighting & Puzzle")]
@@ -56,9 +56,9 @@ namespace ProjectRac.Editor.Map
             CandlestickInteractable[] mechanisms = BuildWallCandlesticks(sconcesRoot.transform, manager, mats);
 
             GameObject reliquaryRoot = CreateGroup(root.transform, "Hall_CandlestickReliquary");
-            var (sealCover, clockPiece) = BuildHallReliquaryAndClue(reliquaryRoot.transform);
+            var (sealCover, clockPiece, maidKey) = BuildHallReliquaryAndClue(reliquaryRoot.transform);
 
-            manager.Configure(mechanisms, sealCover, clockPiece);
+            manager.Configure(mechanisms, sealCover, clockPiece, maidKey);
             EditorUtility.SetDirty(manager);
 
             RebakeMansionNavMesh();
@@ -135,9 +135,9 @@ namespace ProjectRac.Editor.Map
                 manager, 4.0f, 8.5f, mats);
 
             var mech3 = MansionCandleMeshFactory.CreateWallCandlestick(
-                parent, "Castical_Puzzle_03_QuartoPais",
-                new Vector3(7.94f, f2Y, -2.50f), Vector3.right,
-                isMechanism: true, sequenceOrder: 3, locationLabel: "Quarto dos Pais",
+                parent, "Castical_Puzzle_03_QuartoFilha",
+                new Vector3(-9.96f, f2Y, -2.20f), Vector3.left,
+                isMechanism: true, sequenceOrder: 3, locationLabel: "Quarto da Filha",
                 manager, 4.0f, 8.5f, mats);
 
             // --- 7 Fixed Decorative Wall Candlesticks (Non-pullable, report fixed to wall) ---
@@ -186,7 +186,7 @@ namespace ProjectRac.Editor.Map
             return new[] { mech1, mech2, mech3 };
         }
 
-        private static (GameObject sealCover, ClockPiecePickup clockPiece) BuildHallReliquaryAndClue(Transform parent)
+        private static (GameObject sealCover, ClockPiecePickup clockPiece, KeyItemPickup maidKey) BuildHallReliquaryAndClue(Transform parent)
         {
             // Flush against Hall East wall (X = 4.29) at Z = -8.00, clear of Door_SalaDeEstar_Hall (-11.4) and Test_Dresser (-5.0)
             parent.position = new Vector3(3.92f, 0f, -8.00f);
@@ -198,19 +198,19 @@ namespace ProjectRac.Editor.Map
             MansionDoorFactory.CreateLocalBox(parent, "Reliquary_TopTrim",
                 new Vector3(0f, 1.03f, 0f), new Vector3(1.04f, 0.06f, 0.68f), StoneTrim);
 
-            // Sealed compartment cover (hides the 3rd Clock Piece until solved)
+            // Sealed compartment cover (hides the Clock Piece and Maid Key until solved)
             GameObject sealCover = MansionDoorFactory.CreateLocalBox(parent, "RewardSealCover",
-                new Vector3(0f, 1.28f, 0f), new Vector3(0.56f, 0.44f, 0.46f), SealColor);
+                new Vector3(0f, 1.28f, 0f), new Vector3(0.76f, 0.44f, 0.46f), SealColor);
             MansionDoorFactory.CreateLocalBox(sealCover.transform, "Seal_Crest",
                 new Vector3(0f, 0f, 0.52f), new Vector3(0.24f, 0.24f, 0.06f), BrassGold, removeCollider: true);
 
             // 3rd Clock Piece inside the compartment
             GameObject pieceObj = new GameObject("ClockPiece_Candlesticks");
             pieceObj.transform.SetParent(parent, false);
-            pieceObj.transform.localPosition = new Vector3(0f, 1.26f, 0f);
+            pieceObj.transform.localPosition = new Vector3(-0.18f, 1.26f, 0f);
 
             BoxCollider pieceCol = pieceObj.AddComponent<BoxCollider>();
-            pieceCol.size = new Vector3(0.40f, 0.40f, 0.40f);
+            pieceCol.size = new Vector3(0.32f, 0.36f, 0.32f);
 
             GameObject visual = new GameObject("ClockPiece_Visual");
             visual.transform.SetParent(pieceObj.transform, false);
@@ -223,6 +223,24 @@ namespace ProjectRac.Editor.Map
             clockPickup.Configure(CandlestickPuzzleManager.RewardClockPieceId, visual.transform);
             pieceObj.SetActive(false);
 
+            // Maid Room Key inside the compartment alongside the Clock Piece
+            GameObject keyObj = new GameObject("Key_QuartoMaid");
+            keyObj.transform.SetParent(parent, false);
+            keyObj.transform.localPosition = new Vector3(0.18f, 1.24f, 0f);
+            BoxCollider keyCol = keyObj.AddComponent<BoxCollider>();
+            keyCol.size = new Vector3(0.28f, 0.34f, 0.28f);
+
+            GameObject keyVisual = new GameObject("Key_Visual");
+            keyVisual.transform.SetParent(keyObj.transform, false);
+            MansionDoorFactory.CreateLocalBox(keyVisual.transform, "Key_Bow", new Vector3(0f, 0.09f, 0f), new Vector3(0.09f, 0.09f, 0.025f), BrassGold, removeCollider: true);
+            MansionDoorFactory.CreateLocalBox(keyVisual.transform, "Key_Shaft", new Vector3(0f, -0.02f, 0f), new Vector3(0.025f, 0.16f, 0.022f), BrassGold, removeCollider: true);
+            MansionDoorFactory.CreateLocalBox(keyVisual.transform, "Key_Tooth1", new Vector3(0.03f, -0.06f, 0f), new Vector3(0.045f, 0.022f, 0.02f), BrassGold, removeCollider: true);
+            MansionDoorFactory.CreateLocalBox(keyVisual.transform, "Key_Tooth2", new Vector3(0.028f, -0.095f, 0f), new Vector3(0.04f, 0.022f, 0.02f), BrassGold, removeCollider: true);
+
+            var maidKey = keyObj.AddComponent<KeyItemPickup>();
+            maidKey.Configure(CandlestickPuzzleManager.RewardKeyId, "Chave do Quarto da Empregada", keyVisual.transform);
+            keyObj.SetActive(false);
+
             // Inspectable clue note resting on the front-left corner of the pedestal top
             GameObject noteObj = MansionDoorFactory.CreateLocalBox(parent, "Nota_EnigmaCasticais",
                 new Vector3(-0.34f, 1.075f, 0.16f), new Vector3(0.26f, 0.014f, 0.34f), PaperColor);
@@ -232,7 +250,7 @@ namespace ProjectRac.Editor.Map
             var note = noteObj.AddComponent<InspectableNote>();
             note.Configure(ClueNoteTitle, ClueNoteBody, noteUI);
 
-            return (sealCover, clockPickup);
+            return (sealCover, clockPickup, maidKey);
         }
 
         private static void RebakeMansionNavMesh()

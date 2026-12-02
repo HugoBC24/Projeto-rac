@@ -185,6 +185,7 @@ namespace ProjectRac.UI
             if (speakerNameText != null) speakerNameText.text = hasSpeaker ? beat.speakerName : "";
 
             _currentFullText = beat.dialogueText ?? "";
+            StopTypingAudio();
             if (_typingRoutine != null) StopCoroutine(_typingRoutine);
             _typingRoutine = StartCoroutine(TypeLineRoutine(_currentFullText));
         }
@@ -264,7 +265,7 @@ namespace ProjectRac.UI
 
         private void StopTypingAudio()
         {
-            if (typingAudioSource != null && typingAudioSource.isPlaying)
+            if (typingAudioSource != null)
             {
                 typingAudioSource.Stop();
             }

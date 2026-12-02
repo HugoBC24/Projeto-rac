@@ -61,7 +61,13 @@ namespace ProjectRac.Interaction
             {
                 drawerTransform.localPosition = _targetLocalPos;
                 _isMoving = false;
+                StopMotionAudio();
             }
+        }
+
+        private void OnDisable()
+        {
+            StopMotionAudio();
         }
 
         public void Configure(Transform target, Vector3 slideAxis, float distance)
@@ -130,6 +136,15 @@ namespace ProjectRac.Interaction
             PlayClip(closeSound);
         }
 
+        public void RestoreState(bool open)
+        {
+            if (drawerTransform == null) drawerTransform = transform;
+            IsOpen = open;
+            _targetLocalPos = IsOpen ? ComputeOpenLocalPosition() : _closedLocalPos;
+            drawerTransform.localPosition = _targetLocalPos;
+            _isMoving = false;
+        }
+
         private Vector3 ComputeOpenLocalPosition()
         {
             Vector3 axis = localSlideAxis.sqrMagnitude > 0.0001f ? localSlideAxis.normalized : Vector3.forward;
@@ -138,7 +153,22 @@ namespace ProjectRac.Interaction
 
         private void PlayClip(AudioClip clip)
         {
-            if (clip != null && _audioSource != null) _audioSource.PlayOneShot(clip, 0.8f);
+            if (clip != null && _audioSource != null)
+            {
+                _audioSource.Stop();
+                _audioSource.clip = clip;
+                _audioSource.volume = 0.8f;
+                _audioSource.Play();
+            }
+        }
+
+        private void StopMotionAudio()
+        {
+            if (_audioSource != null)
+            {
+                _audioSource.Stop();
+                _audioSource.clip = null;
+            }
         }
     }
 }

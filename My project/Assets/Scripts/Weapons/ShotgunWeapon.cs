@@ -198,18 +198,34 @@ namespace ProjectRac.Weapons
 
             _isReloading = true;
             _reloadTimer = 0f;
-            if (reloadSound != null && _audioSource != null) _audioSource.PlayOneShot(reloadSound, 0.8f);
+            if (reloadSound != null && _audioSource != null)
+            {
+                _audioSource.Stop();
+                _audioSource.clip = reloadSound;
+                _audioSource.volume = 0.8f;
+                _audioSource.Play();
+            }
             RefreshHUD();
         }
 
         private void CompleteReload()
         {
             _isReloading = false;
+            StopReloadAudio();
             int needed = maxAmmo - currentAmmo;
             int loaded = Mathf.Min(needed, reserveAmmo);
             currentAmmo += loaded;
             reserveAmmo -= loaded;
             RefreshHUD();
+        }
+
+        private void StopReloadAudio()
+        {
+            if (_audioSource != null && _audioSource.clip == reloadSound)
+            {
+                _audioSource.Stop();
+                _audioSource.clip = null;
+            }
         }
 
         private void HandleShooting()
@@ -300,8 +316,21 @@ namespace ProjectRac.Weapons
         public void Unequip()
         {
             IsEquipped = false;
+            _isReloading = false;
+            _reloadTimer = 0f;
+            StopReloadAudio();
             enabled = false;
             if (_viewmodelInstance != null) _viewmodelInstance.SetActive(false);
+        }
+
+        private void OnDisable()
+        {
+            if (_isReloading)
+            {
+                _isReloading = false;
+                _reloadTimer = 0f;
+            }
+            StopReloadAudio();
         }
 
         private void RefreshHUD()

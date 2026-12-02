@@ -15,6 +15,9 @@ namespace ProjectRac.Inventory
         [SerializeField] private float bobFrequency = 2.0f;
         [SerializeField] private Transform visualRoot;
 
+        public string PieceId => pieceId;
+        public bool IsCollected => _collected;
+
         private bool _collected;
         private Vector3 _visualBaseLocalPos;
 
@@ -63,6 +66,7 @@ namespace ProjectRac.Inventory
 
             inventory.AddClockPiece(pieceId);
             _collected = true;
+            ProjectRac.Save.GameSaveManager.RecordCollectedPickup(transform);
 
             var crosshair = FindAnyObjectByType<CrosshairHUD>();
             crosshair?.ShowTemporaryMessage(

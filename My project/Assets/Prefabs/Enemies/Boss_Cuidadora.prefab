@@ -159,6 +159,7 @@ MonoBehaviour:
   currentState: 1
   startInIdle: 0
   relentlessChase: 0
+  alwaysFacePlayer: 1
   detectionRadius: 20
   loseTargetRadius: 28
   attackRange: 15
@@ -182,7 +183,7 @@ MonoBehaviour:
   targetPlayer: {fileID: 0}
   projectilePool: {fileID: 0}
   customEnemyPrefab: {fileID: 0}
-  firePointOverride: {fileID: 0}
+  firePointOverride: {fileID: 404204899993808973}
 --- !u!1001 &441330042884433747
 PrefabInstance:
   m_ObjectHideFlags: 0

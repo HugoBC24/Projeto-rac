@@ -15,6 +15,7 @@ namespace ProjectRac.Enemy
         [SerializeField] private RangedAIState currentState = RangedAIState.Patrol;
         [SerializeField] private bool startInIdle = false;
         [SerializeField] private bool relentlessChase = false;
+        [SerializeField] private bool alwaysFacePlayer = false;
         [SerializeField] private float detectionRadius = 20f;
         [SerializeField] private float loseTargetRadius = 28f;
         [SerializeField] private float attackRange = 15f;
@@ -70,6 +71,7 @@ namespace ProjectRac.Enemy
             _agent.autoBraking = true;
             _agent.acceleration = 12f;
             _agent.angularSpeed = 300f;
+            if (alwaysFacePlayer) _agent.updateRotation = false;
         }
 
         private void Start()
@@ -158,13 +160,19 @@ namespace ProjectRac.Enemy
             {
                 case RangedAIState.Idle:
                     if (_agent.isOnNavMesh) _agent.isStopped = true;
-                    if (_encounterHeld && targetPlayer != null && Vector3.Distance(transform.position, targetPlayer.position) < 12f)
-                        RotateTowardPlayer(5f);
+                    if (_encounterHeld && targetPlayer != null && (alwaysFacePlayer || Vector3.Distance(transform.position, targetPlayer.position) < 12f))
+                        RotateTowardPlayer(8f);
                     break;
                 case RangedAIState.Patrol: UpdatePatrol(dist); break;
                 case RangedAIState.Chase: UpdateChase(dist); break;
                 case RangedAIState.Attack: UpdateAttack(dist); break;
                 case RangedAIState.Retreat: UpdateRetreat(dist); break;
+            }
+
+            if (alwaysFacePlayer && targetPlayer != null)
+            {
+                if (_agent != null && _agent.updateRotation) _agent.updateRotation = false;
+                RotateTowardPlayer(12f);
             }
         }
 

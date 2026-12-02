@@ -180,8 +180,10 @@ namespace ProjectRac.Editor.Enemy
 
                 var ai = root.AddComponent<EnemyRangedAI>();
                 var aiSo = new SerializedObject(ai);
-                var fpProp = aiSo.FindProperty("firePoint");
+                var fpProp = aiSo.FindProperty("firePointOverride");
                 if (fpProp != null) fpProp.objectReferenceValue = muzzle.transform;
+                var faceProp = aiSo.FindProperty("alwaysFacePlayer");
+                if (faceProp != null) faceProp.boolValue = true;
                 aiSo.ApplyModifiedPropertiesWithoutUndo();
 
                 return PrefabUtility.SaveAsPrefabAsset(root, PrefabPath);

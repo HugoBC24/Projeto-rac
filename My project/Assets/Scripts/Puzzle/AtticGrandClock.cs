@@ -15,8 +15,14 @@ namespace ProjectRac.Puzzle
     {
         public const int RequiredPieces = 3;
 
-        [Header("Visual Slots (3 Gears)")]
+        [Header("Visual Slots (3 Real Golden Pieces from relogio.blend)")]
         [SerializeField] private GameObject[] gearSlotVisuals = new GameObject[RequiredPieces];
+        [SerializeField] private string[] slotPieceIds = new[]
+        {
+            "clock_piece_candlesticks",
+            "clock_piece_daughter_room",
+            "clock_piece_library"
+        };
         [SerializeField] private Transform minuteHand;
         [SerializeField] private Transform hourHand;
         [SerializeField] private Transform pendulumPivot;
@@ -30,6 +36,7 @@ namespace ProjectRac.Puzzle
         public int PlacedPieces { get; private set; }
         public bool IsCompleted => PlacedPieces >= RequiredPieces;
 
+        private readonly bool[] _placedSlots = new bool[RequiredPieces];
         private AudioSource _audioSource;
 
         private void Awake()
@@ -97,6 +104,8 @@ namespace ProjectRac.Puzzle
                 return;
             }
 
+            int slotIdx = PickNextSlotIndex(inv);
+            if (slotIdx >= 0 && slotIdx < _placedSlots.Length) _placedSlots[slotIdx] = true;
             PlacedPieces = Mathf.Clamp(PlacedPieces + 1, 0, RequiredPieces);
             SyncGearVisuals();
 
@@ -122,17 +131,49 @@ namespace ProjectRac.Puzzle
         public void RestoreState(int placedCount)
         {
             PlacedPieces = Mathf.Clamp(placedCount, 0, RequiredPieces);
+            for (int i = 0; i < _placedSlots.Length; i++)
+            {
+                _placedSlots[i] = i < PlacedPieces;
+            }
             SyncGearVisuals();
+        }
+
+        private int PickNextSlotIndex(PlayerKeyItemInventory inv)
+        {
+            if (inv != null && slotPieceIds != null)
+            {
+                int count = Mathf.Min(slotPieceIds.Length, _placedSlots.Length);
+                for (int i = 0; i < count; i++)
+                {
+                    if (!_placedSlots[i] && inv.HasItem(slotPieceIds[i]))
+                    {
+                        return i;
+                    }
+                }
+            }
+
+            for (int i = 0; i < _placedSlots.Length; i++)
+            {
+                if (!_placedSlots[i]) return i;
+            }
+            return -1;
         }
 
         private void SyncGearVisuals()
         {
             if (gearSlotVisuals == null) return;
+            bool anySlotTracked = false;
+            for (int i = 0; i < _placedSlots.Length; i++)
+            {
+                if (_placedSlots[i]) { anySlotTracked = true; break; }
+            }
+
             for (int i = 0; i < gearSlotVisuals.Length; i++)
             {
                 if (gearSlotVisuals[i] != null)
                 {
-                    gearSlotVisuals[i].SetActive(i < PlacedPieces);
+                    bool active = anySlotTracked ? (i < _placedSlots.Length && _placedSlots[i]) : (i < PlacedPieces);
+                    gearSlotVisuals[i].SetActive(active);
                 }
             }
         }

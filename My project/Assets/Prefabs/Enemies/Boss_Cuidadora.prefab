@@ -1,6 +1,6 @@
 %YAML 1.1
 %TAG !u! tag:unity3d.com,2011:
---- !u!1 &1190007046828444343
+--- !u!1 &1917631391216150654
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -8,24 +8,24 @@ GameObject:
   m_PrefabAsset: {fileID: 0}
   serializedVersion: 6
   m_Component:
-  - component: {fileID: 404204899993808973}
+  - component: {fileID: 578228088700543095}
   m_Layer: 0
-  m_Name: FirePoint
+  m_Name: FirePoint_Right
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
---- !u!4 &404204899993808973
+--- !u!4 &578228088700543095
 Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1190007046828444343}
+  m_GameObject: {fileID: 1917631391216150654}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 1.45, z: 0.65}
+  m_LocalPosition: {x: 0.9, y: 1.45, z: 0.35}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -66,7 +66,9 @@ Transform:
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 114087699675660472}
-  - {fileID: 404204899993808973}
+  - {fileID: 383591588621452505}
+  - {fileID: 578228088700543095}
+  - {fileID: 5929942248045008040}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!195 &590238613710182366
@@ -160,6 +162,7 @@ MonoBehaviour:
   startInIdle: 0
   relentlessChase: 0
   alwaysFacePlayer: 1
+  disableRetreat: 1
   detectionRadius: 20
   loseTargetRadius: 28
   attackRange: 15
@@ -181,9 +184,89 @@ MonoBehaviour:
   attackWindup: 0.45
   fireCooldown: 1.6
   targetPlayer: {fileID: 0}
-  projectilePool: {fileID: 0}
+  projectilePool: {fileID: 5468468906329282341}
   customEnemyPrefab: {fileID: 0}
-  firePointOverride: {fileID: 404204899993808973}
+  firePointOverride: {fileID: 578228088700543095}
+  multiFirePoints:
+  - {fileID: 383591588621452505}
+  - {fileID: 578228088700543095}
+--- !u!1 &7969842847095198754
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 5929942248045008040}
+  - component: {fileID: 5468468906329282341}
+  m_Layer: 0
+  m_Name: BossCutleryPool
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &5929942248045008040
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7969842847095198754}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 2787988544085659986}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &5468468906329282341
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7969842847095198754}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: cf8408c0f757d3b4787f0cefc0c750bf, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::ProjectRac.Enemy.EnemyProjectilePool
+  projectilePrefab: {fileID: 1665674905219151926, guid: fa86348a256095942a68cf055c1583a9, type: 3}
+  initialPoolSize: 24
+--- !u!1 &7971872981477285444
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 383591588621452505}
+  m_Layer: 0
+  m_Name: FirePoint_Left
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &383591588621452505
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7971872981477285444}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: -0.9, y: 1.45, z: 0.35}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 2787988544085659986}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1001 &441330042884433747
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -206,7 +289,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: df794a8b0887ff349b53547e164fbadb, type: 3}
       propertyPath: m_LocalPosition.x
-      value: 0
+      value: 5.0062814
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: df794a8b0887ff349b53547e164fbadb, type: 3}
       propertyPath: m_LocalPosition.y
@@ -214,7 +297,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: df794a8b0887ff349b53547e164fbadb, type: 3}
       propertyPath: m_LocalPosition.z
-      value: 0
+      value: -0.07745272
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: df794a8b0887ff349b53547e164fbadb, type: 3}
       propertyPath: m_LocalRotation.w

@@ -248,7 +248,7 @@ namespace ProjectRac.Editor.Map
             {
                 GameObject bossInst = (GameObject)PrefabUtility.InstantiatePrefab(bossPrefab, parent);
                 bossInst.name = "Boss_Cuidadora";
-                bossInst.transform.position = new Vector3(-1.0f, AtticFloorY, -3.50f);
+                bossInst.transform.position = new Vector3(-1.0f, AtticFloorY, -3.05f);
                 bossInst.transform.rotation = Quaternion.identity;
                 bossAI = bossInst.GetComponent<EnemyRangedAI>();
                 bossInst.SetActive(false);

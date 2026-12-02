@@ -13,6 +13,7 @@ namespace ProjectRac.Editor.Enemy
         public const string MaterialsFolder = "Assets/Materials/Enemies/Boss";
         public const string ControllerPath = "Assets/Animations/Enemies/BossCuidadora.controller";
         public const string PrefabPath = "Assets/Prefabs/Enemies/Boss_Cuidadora.prefab";
+        public const string CutleryPrefabPath = "Assets/Prefabs/Enemies/BossCutleryProjectile.prefab";
 
         [MenuItem("Tools/Setup Boss Cuidadora Model & Animations")]
         public static GameObject BuildAll()
@@ -176,16 +177,37 @@ namespace ProjectRac.Editor.Enemy
                 if (animProp != null) animProp.objectReferenceValue = anim;
                 raSo.ApplyModifiedPropertiesWithoutUndo();
 
-                GameObject muzzle = new GameObject("FirePoint");
-                muzzle.transform.SetParent(root.transform, false);
-                muzzle.transform.localPosition = new Vector3(0f, 1.45f, 0.65f);
+                GameObject fireLeft = new GameObject("FirePoint_Left");
+                fireLeft.transform.SetParent(root.transform, false);
+                fireLeft.transform.localPosition = new Vector3(-0.90f, 1.45f, 0.35f);
+
+                GameObject fireRight = new GameObject("FirePoint_Right");
+                fireRight.transform.SetParent(root.transform, false);
+                fireRight.transform.localPosition = new Vector3(0.90f, 1.45f, 0.35f);
+
+                GameObject cutleryPrefab = BuildGlowingCutleryPrefab();
+                GameObject poolObj = new GameObject("BossCutleryPool");
+                poolObj.transform.SetParent(root.transform, false);
+                var cutleryPool = poolObj.AddComponent<EnemyProjectilePool>();
+                cutleryPool.Configure(cutleryPrefab, 24);
 
                 var ai = root.AddComponent<EnemyRangedAI>();
                 var aiSo = new SerializedObject(ai);
                 var fpProp = aiSo.FindProperty("firePointOverride");
-                if (fpProp != null) fpProp.objectReferenceValue = muzzle.transform;
+                if (fpProp != null) fpProp.objectReferenceValue = fireRight.transform;
+                var multiFp = aiSo.FindProperty("multiFirePoints");
+                if (multiFp != null)
+                {
+                    multiFp.arraySize = 2;
+                    multiFp.GetArrayElementAtIndex(0).objectReferenceValue = fireLeft.transform;
+                    multiFp.GetArrayElementAtIndex(1).objectReferenceValue = fireRight.transform;
+                }
+                var poolProp = aiSo.FindProperty("projectilePool");
+                if (poolProp != null) poolProp.objectReferenceValue = cutleryPool;
                 var faceProp = aiSo.FindProperty("alwaysFacePlayer");
                 if (faceProp != null) faceProp.boolValue = true;
+                var noRetreatProp = aiSo.FindProperty("disableRetreat");
+                if (noRetreatProp != null) noRetreatProp.boolValue = true;
                 aiSo.ApplyModifiedPropertiesWithoutUndo();
 
                 return PrefabUtility.SaveAsPrefabAsset(root, PrefabPath);
@@ -194,6 +216,95 @@ namespace ProjectRac.Editor.Enemy
             {
                 Object.DestroyImmediate(root);
             }
+        }
+
+        private static GameObject BuildGlowingCutleryPrefab()
+        {
+            EnsureFolder(MaterialsFolder);
+            string bladeMatPath = $"{MaterialsFolder}/Mat_BossCutlery_Glow.mat";
+            string handleMatPath = $"{MaterialsFolder}/Mat_BossCutlery_Handle.mat";
+
+            Material bladeMat = AssetDatabase.LoadAssetAtPath<Material>(bladeMatPath);
+            if (bladeMat == null)
+            {
+                Shader sh = Shader.Find("Universal Render Pipeline/Unlit") ?? Shader.Find("Universal Render Pipeline/Lit");
+                bladeMat = new Material(sh);
+                bladeMat.name = "Mat_BossCutlery_Glow";
+                AssetDatabase.CreateAsset(bladeMat, bladeMatPath);
+            }
+            if (bladeMat.HasProperty("_BaseColor")) bladeMat.SetColor("_BaseColor", new Color(1.0f, 0.94f, 0.65f, 1f));
+            if (bladeMat.HasProperty("_EmissionColor"))
+            {
+                bladeMat.EnableKeyword("_EMISSION");
+                bladeMat.SetColor("_EmissionColor", new Color(1.0f, 0.85f, 0.35f) * 2.4f);
+            }
+            EditorUtility.SetDirty(bladeMat);
+
+            Material handleMat = AssetDatabase.LoadAssetAtPath<Material>(handleMatPath);
+            if (handleMat == null)
+            {
+                Shader sh = Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Standard");
+                handleMat = new Material(sh);
+                handleMat.name = "Mat_BossCutlery_Handle";
+                AssetDatabase.CreateAsset(handleMat, handleMatPath);
+            }
+            if (handleMat.HasProperty("_BaseColor")) handleMat.SetColor("_BaseColor", new Color(0.24f, 0.14f, 0.08f, 1f));
+            EditorUtility.SetDirty(handleMat);
+
+            GameObject proj = new GameObject("BossCutleryProjectile");
+            try
+            {
+                var col = proj.AddComponent<BoxCollider>();
+                col.size = new Vector3(0.14f, 0.14f, 0.56f);
+
+                var rb = proj.AddComponent<Rigidbody>();
+                rb.mass = 0.1f;
+                rb.useGravity = false;
+                rb.collisionDetectionMode = CollisionDetectionMode.ContinuousDynamic;
+
+                // Glowing silver-gold knife blade pointing along +Z
+                CreatePart(proj.transform, "Knife_Blade", new Vector3(0f, 0f, 0.12f), new Vector3(0.025f, 0.085f, 0.36f), bladeMat);
+                CreatePart(proj.transform, "Knife_Tip", new Vector3(0f, 0.01f, 0.32f), new Vector3(0.022f, 0.050f, 0.10f), bladeMat);
+                CreatePart(proj.transform, "Knife_Guard", new Vector3(0f, 0f, -0.06f), new Vector3(0.055f, 0.12f, 0.025f), bladeMat);
+                CreatePart(proj.transform, "Knife_Handle", new Vector3(0f, 0f, -0.17f), new Vector3(0.042f, 0.055f, 0.20f), handleMat);
+
+                var lightObj = new GameObject("Cutlery_GlowLight");
+                lightObj.transform.SetParent(proj.transform, false);
+                var pt = lightObj.AddComponent<Light>();
+                pt.type = LightType.Point;
+                pt.color = new Color(1.0f, 0.86f, 0.45f, 1f);
+                pt.range = 3.0f;
+                pt.intensity = 2.4f;
+                pt.shadows = LightShadows.None;
+
+                var trail = proj.AddComponent<TrailRenderer>();
+                trail.time = 0.24f;
+                trail.startWidth = 0.12f;
+                trail.endWidth = 0.01f;
+                trail.startColor = new Color(1.0f, 0.90f, 0.48f, 0.95f);
+                trail.endColor = new Color(1.0f, 0.65f, 0.15f, 0f);
+                trail.sharedMaterial = bladeMat;
+
+                proj.AddComponent<EnemyProjectile>();
+                return PrefabUtility.SaveAsPrefabAsset(proj, CutleryPrefabPath);
+            }
+            finally
+            {
+                Object.DestroyImmediate(proj);
+            }
+        }
+
+        private static void CreatePart(Transform parent, string name, Vector3 localPos, Vector3 scale, Material mat)
+        {
+            GameObject part = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            part.name = name;
+            part.transform.SetParent(parent, false);
+            part.transform.localPosition = localPos;
+            part.transform.localScale = scale;
+            var col = part.GetComponent<Collider>();
+            if (col != null) Object.DestroyImmediate(col);
+            var r = part.GetComponent<Renderer>();
+            if (r != null && mat != null) r.sharedMaterial = mat;
         }
 
         private static void NormalizeModelHeight(GameObject model, float targetHeight)
@@ -208,10 +319,10 @@ namespace ProjectRac.Editor.Enemy
             {
                 float scale = targetHeight / b.size.y;
                 model.transform.localScale = Vector3.one * scale;
-                // Re-ground bottom of model to local Y = 0
+                // Re-center X, Z to root (0,0) and ground bottom to local Y = 0!
                 b = renderers[0].bounds;
                 for (int i = 1; i < renderers.Length; i++) b.Encapsulate(renderers[i].bounds);
-                model.transform.localPosition = new Vector3(0f, -b.min.y, 0f);
+                model.transform.localPosition += new Vector3(-b.center.x, -b.min.y, -b.center.z);
             }
         }
 

@@ -16,6 +16,7 @@ namespace ProjectRac.Enemy
         [SerializeField] private bool startInIdle = false;
         [SerializeField] private bool relentlessChase = false;
         [SerializeField] private bool alwaysFacePlayer = false;
+        [SerializeField] private bool disableRetreat = false;
         [SerializeField] private float detectionRadius = 20f;
         [SerializeField] private float loseTargetRadius = 28f;
         [SerializeField] private float attackRange = 15f;
@@ -44,6 +45,7 @@ namespace ProjectRac.Enemy
         [SerializeField] private EnemyProjectilePool projectilePool;
         [SerializeField] private GameObject customEnemyPrefab;
         [SerializeField] private Transform firePointOverride;
+        [SerializeField] private Transform[] multiFirePoints;
 
         public RangedAIState CurrentState => currentState;
         public bool HasLineOfSight => _hasLineOfSight;
@@ -225,7 +227,7 @@ namespace ProjectRac.Enemy
 
             if (_hasLineOfSight && dist <= attackRange)
             {
-                TransitionToState(dist < retreatRange ? RangedAIState.Retreat : RangedAIState.Attack);
+                TransitionToState((!disableRetreat && dist < retreatRange) ? RangedAIState.Retreat : RangedAIState.Attack);
                 return;
             }
 
@@ -242,7 +244,7 @@ namespace ProjectRac.Enemy
             if (!_isFiring)
             {
                 if (!_hasLineOfSight || dist > attackExitRange) { TransitionToState(RangedAIState.Chase); return; }
-                if (dist < retreatRange) { TransitionToState(RangedAIState.Retreat); return; }
+                if (!disableRetreat && dist < retreatRange) { TransitionToState(RangedAIState.Retreat); return; }
             }
 
             if (_agent.isOnNavMesh) _agent.isStopped = true;
@@ -297,8 +299,22 @@ namespace ProjectRac.Enemy
             if (projectilePool == null) projectilePool = FindAnyObjectByType<EnemyProjectilePool>();
             if (projectilePool == null) return;
 
+            Vector3 aimPos = targetPlayer.position + Vector3.up * 1.15f;
+            if (multiFirePoints != null && multiFirePoints.Length > 0)
+            {
+                for (int i = 0; i < multiFirePoints.Length; i++)
+                {
+                    if (multiFirePoints[i] == null) continue;
+                    Vector3 fpOrigin = multiFirePoints[i].position;
+                    Vector3 fpDir = (aimPos - fpOrigin).normalized;
+                    if (fpDir == Vector3.zero) fpDir = transform.forward;
+                    projectilePool.SpawnProjectile(fpOrigin, fpDir, projectileDamage, projectileSpeed, transform);
+                }
+                return;
+            }
+
             Vector3 origin = _firePoint != null ? _firePoint.position : transform.position + transform.forward * 0.85f + Vector3.up * 1.35f;
-            Vector3 dir = ((targetPlayer.position + Vector3.up * 1.15f) - origin).normalized;
+            Vector3 dir = (aimPos - origin).normalized;
             if (dir == Vector3.zero) dir = transform.forward;
             projectilePool.SpawnProjectile(origin, dir, projectileDamage, projectileSpeed, transform);
         }

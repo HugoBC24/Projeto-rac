@@ -3,9 +3,14 @@ guid: 8136fe375bada774d8035df1835401e2
 ModelImporter:
   serializedVersion: 24600
   internalIDToNameTable: []
-  externalObjects: {}
+  externalObjects:
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: ouro
+    second: {fileID: 2100000, guid: 54848a0b0b418e449af41a0916347fd0, type: 2}
   materials:
-    materialImportMode: 2
+    materialImportMode: 1
     materialName: 0
     materialSearch: 1
     materialLocation: 1

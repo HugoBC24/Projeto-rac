@@ -95,16 +95,27 @@ namespace ProjectRac.Interaction
 
             if (expandedArenaLightsRoot != null) expandedArenaLightsRoot.SetActive(true);
 
-            // 2. Smoothly expand the Attic walls into the wide Boss Arena
+            // 2. Smoothly expand the Attic walls into the wide Boss Arena while keeping the player near the Grand Clock
+            Transform playerTransform = ResolvePlayer();
+            var playerCc = playerTransform != null ? playerTransform.GetComponent<CharacterController>() : null;
+            var playerFps = playerTransform != null ? playerTransform.GetComponent<FirstPersonController>() : null;
+            var playerInput = playerTransform != null ? playerTransform.GetComponent<PlayerInputHandler>() : null;
+            if (playerInput != null) { playerInput.ClearBufferedInputs(); playerInput.enabled = false; }
+            if (playerFps != null) playerFps.enabled = false;
+
             Vector3 northStart = wallNorth != null ? wallNorth.localPosition : Vector3.zero;
             Vector3 westStart = wallWest != null ? wallWest.localPosition : Vector3.zero;
             Vector3 eastStart = wallEast != null ? wallEast.localPosition : Vector3.zero;
             Vector3 clockStart = grandClockTransform != null ? grandClockTransform.position : Vector3.zero;
+            Vector3 playerStart = playerTransform != null ? playerTransform.position : Vector3.zero;
 
             Vector3 northTarget = northStart + wallNorthExpandOffset;
             Vector3 westTarget = westStart + wallWestExpandOffset;
             Vector3 eastTarget = eastStart + wallEastExpandOffset;
             Vector3 clockTarget = clockStart + wallNorthExpandOffset;
+            Vector3 playerTarget = grandClockTransform != null
+                ? new Vector3(clockTarget.x, playerStart.y, clockTarget.z - 1.65f)
+                : playerStart + wallNorthExpandOffset;
 
             float elapsed = 0f;
             float dur = Mathf.Max(0.25f, expansionDuration);
@@ -118,6 +129,13 @@ namespace ProjectRac.Interaction
                 if (wallWest != null) wallWest.localPosition = Vector3.Lerp(westStart, westTarget, ease);
                 if (wallEast != null) wallEast.localPosition = Vector3.Lerp(eastStart, eastTarget, ease);
                 if (grandClockTransform != null) grandClockTransform.position = Vector3.Lerp(clockStart, clockTarget, ease);
+                if (playerTransform != null)
+                {
+                    Vector3 desiredPlayerPos = Vector3.Lerp(playerStart, playerTarget, ease);
+                    if (playerCc != null) playerCc.enabled = false;
+                    playerTransform.position = desiredPlayerPos;
+                    if (playerCc != null) playerCc.enabled = true;
+                }
                 yield return null;
             }
 
@@ -125,26 +143,47 @@ namespace ProjectRac.Interaction
             if (wallWest != null) wallWest.localPosition = westTarget;
             if (wallEast != null) wallEast.localPosition = eastTarget;
             if (grandClockTransform != null) grandClockTransform.position = clockTarget;
+            if (playerTransform != null)
+            {
+                if (playerCc != null) playerCc.enabled = false;
+                playerTransform.position = playerTarget;
+                if (playerCc != null) playerCc.enabled = true;
+            }
             ArenaExpanded = true;
 
-            // 3. Reveal Boss Cuidadora in the center of the expanded arena
-            Transform playerTransform = ResolvePlayer();
+            // 3. Reveal Boss Cuidadora across the expanded arena facing the player
             if (bossEnemy != null)
             {
                 bossEnemy.gameObject.SetActive(true);
-                if (playerTransform != null) bossEnemy.EnterEncounterIdle(playerTransform);
+                if (playerTransform != null)
+                {
+                    Vector3 toPlayer = playerTransform.position - bossEnemy.transform.position;
+                    toPlayer.y = 0f;
+                    if (toPlayer.sqrMagnitude > 0.001f)
+                    {
+                        bossEnemy.transform.rotation = Quaternion.LookRotation(toPlayer.normalized);
+                    }
+                    bossEnemy.EnterEncounterIdle(playerTransform);
+                }
             }
 
-            // 4. Turn camera toward Boss and play Act IV Visual Novel Dialogue
+            // 4. Turn player camera directly toward Boss Cuidadora and start Act IV Visual Novel Dialogue
             if (playerTransform != null && bossEnemy != null)
             {
-                Vector3 focus = bossEnemy.transform.position + Vector3.up * 1.55f;
+                Vector3 focus = bossEnemy.transform.position + Vector3.up * 1.45f;
+                var cam = playerTransform.GetComponentInChildren<Camera>(true);
+                Vector3 eyePos = cam != null ? cam.transform.position : playerTransform.position + Vector3.up * 1.6f;
+                Vector3 toFocus = focus - eyePos;
+                float horizDist = new Vector2(toFocus.x, toFocus.z).magnitude;
+                float targetPitch = horizDist > 0.05f ? -Mathf.Atan2(toFocus.y, horizDist) * Mathf.Rad2Deg : 0f;
+                targetPitch = Mathf.Clamp(targetPitch, -35f, 35f);
+
                 SmoothCameraTurn.TurnToTarget(
                     this,
                     playerTransform,
                     focus,
                     cameraTurnDuration,
-                    2f,
+                    targetPitch,
                     () => StartBossDialogue(playerTransform));
             }
             else

@@ -11,7 +11,8 @@ namespace ProjectRac.Effects
         [SerializeField] private PlayerHealth playerHealth;
 
         [Header("Damage Vignette Settings")]
-        [Range(0f, 1f)] [SerializeField] private float damageVignetteIntensity = 0.55f;
+        [Range(0f, 1f)] [SerializeField] private float minDamageVignetteIntensity = 0.20f;
+        [Range(0f, 1f)] [SerializeField] private float maxDamageVignetteIntensity = 0.68f;
         [SerializeField] private float holdDuration = 5.0f;
         [SerializeField] private float fadeOutDuration = 2.0f;
         [Range(0.01f, 1f)] [SerializeField] private float vignetteSmoothness = 0.42f;
@@ -24,6 +25,7 @@ namespace ProjectRac.Effects
         private VolumeProfile _runtimeProfile;
         private Vignette _vignette;
         private float _holdTimer;
+        private float _peakIntensity;
         private float _currentIntensity;
         private bool _active;
 
@@ -92,7 +94,8 @@ namespace ProjectRac.Effects
 
         public void TriggerDamageVignette()
         {
-            _currentIntensity = damageVignetteIntensity;
+            _peakIntensity = ComputeHealthScaledIntensity();
+            _currentIntensity = _peakIntensity;
             _holdTimer = holdDuration;
             _active = true;
 
@@ -110,6 +113,17 @@ namespace ProjectRac.Effects
             }
         }
 
+        private float ComputeHealthScaledIntensity()
+        {
+            ResolveReferences();
+            float missingRatio = 0.5f;
+            if (playerHealth != null && playerHealth.MaxHealth > 0f)
+            {
+                missingRatio = 1f - Mathf.Clamp01(playerHealth.CurrentHealth / playerHealth.MaxHealth);
+            }
+            return Mathf.Lerp(minDamageVignetteIntensity, maxDamageVignetteIntensity, missingRatio);
+        }
+
         private void HandlePlayerDamaged()
         {
             TriggerDamageVignette();
@@ -122,11 +136,11 @@ namespace ProjectRac.Effects
             if (_holdTimer > 0f)
             {
                 _holdTimer -= Time.deltaTime;
-                _vignette.intensity.value = damageVignetteIntensity;
+                _vignette.intensity.value = _peakIntensity;
                 return;
             }
 
-            float fadeSpeed = fadeOutDuration > 0.01f ? (damageVignetteIntensity / fadeOutDuration) : damageVignetteIntensity;
+            float fadeSpeed = fadeOutDuration > 0.01f ? (_peakIntensity / fadeOutDuration) : _peakIntensity;
             _currentIntensity = Mathf.MoveTowards(_currentIntensity, 0f, fadeSpeed * Time.deltaTime);
             _vignette.intensity.value = _currentIntensity;
 

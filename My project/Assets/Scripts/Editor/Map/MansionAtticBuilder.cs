@@ -192,8 +192,8 @@ namespace ProjectRac.Editor.Map
             room.transform.SetParent(parent, false);
             room.transform.position = Vector3.zero;
 
-            const float minX = -11.5f, maxX = 9.5f, minZ = -15.6f, maxZ = -1.0f;
-            const float expMinX = -16.5f, expMaxX = 14.5f, expMaxZ = 9.5f;
+            const float minX = -11.5f, maxX = 9.5f, minZ = -16.0f, maxZ = -1.0f;
+            const float expMinX = -17.0f, expMaxX = 15.0f, expMaxZ = 16.0f;
             const float wallH = 3.50f;
             float midY = AtticFloorY + wallH * 0.5f;
 

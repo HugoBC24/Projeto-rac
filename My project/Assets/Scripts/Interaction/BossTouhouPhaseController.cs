@@ -25,15 +25,18 @@ namespace ProjectRac.Interaction
         [SerializeField] private float cameraTransitionDuration = 1.25f;
 
         [Header("Arena & Top-Down Camera")]
-        [SerializeField] private Vector3 arenaCenter = new Vector3(-1.00f, 7.70f, -3.05f);
-        [SerializeField] private float arenaMinX = -15.3f;
-        [SerializeField] private float arenaMaxX = 13.3f;
-        [SerializeField] private float arenaMinZ = -14.5f;
-        [SerializeField] private float arenaMaxZ = 8.4f;
-        [SerializeField] private float topDownCameraHeight = 27.5f;
-        [SerializeField] private float topDownFieldOfView = 42f;
+        [SerializeField] private Vector3 arenaCenter = new Vector3(-1.00f, 7.70f, 0.00f);
+        [SerializeField] private float arenaMinX = -15.9f;
+        [SerializeField] private float arenaMaxX = 13.9f;
+        [SerializeField] private float arenaMinZ = -14.9f;
+        [SerializeField] private float arenaMaxZ = 14.9f;
+        [SerializeField] private float topDownCameraHeight = 36.5f;
+        [SerializeField] private float topDownFieldOfView = 44f;
+        [SerializeField] private float touhouFogDensity = 0.004f;
+        [SerializeField] private float touhouFogStartDistance = 42f;
+        [SerializeField] private float touhouFogEndDistance = 110f;
         [SerializeField] private float bossMoveSpeed = 6.5f;
-        [SerializeField] private float playerDodgeSpeed = 7.8f;
+        [SerializeField] private float playerDodgeSpeed = 8.2f;
 
         [Header("Touhou Bullet-Hell Pattern")]
         [SerializeField] private float waveInterval = 0.55f;
@@ -69,6 +72,11 @@ namespace ProjectRac.Interaction
         private CrosshairHUD _crosshairHud;
         private readonly List<Renderer> _hiddenWeaponRenderers = new List<Renderer>();
         private bool _canDodgeMove;
+        private bool _hasSavedFog;
+        private bool _savedFogEnabled;
+        private float _savedFogDensity;
+        private float _savedFogStart;
+        private float _savedFogEnd;
         private GUIStyle _timerStyle;
 
         private void Awake()
@@ -86,6 +94,12 @@ namespace ProjectRac.Interaction
         private void OnDisable()
         {
             if (bossHealth != null) bossHealth.OnHealthChanged -= HandleBossHealthChanged;
+            RestoreSavedFog();
+        }
+
+        private void OnDestroy()
+        {
+            RestoreSavedFog();
         }
 
         public void Configure(
@@ -215,6 +229,9 @@ namespace ProjectRac.Interaction
         {
             IsPhaseActive = true;
             RemainingTime = phaseDuration;
+
+            // Capture original scene fog settings so we can fade smoothly down & restore identically
+            CaptureOriginalFog();
 
             // 1. Boss becomes invulnerable and pauses normal shooting
             bossHealth.SetInvulnerable(true);
@@ -356,6 +373,7 @@ namespace ProjectRac.Interaction
                 _topDownCamera.transform.position = Vector3.Lerp(fromPos, toPos, ease);
                 _topDownCamera.transform.rotation = Quaternion.Slerp(fromRot, toRot, ease);
                 _topDownCamera.fieldOfView = Mathf.Lerp(fromFov, toFov, ease);
+                ApplyBlendedFog(entering ? ease : (1f - ease));
 
                 if (entering)
                 {
@@ -377,12 +395,44 @@ namespace ProjectRac.Interaction
             {
                 if (protagonistModel != null) protagonistModel.SetActive(true);
                 SetCeilingVisible(false);
+                ApplyBlendedFog(1f);
             }
             else
             {
                 SetCeilingVisible(true);
                 if (protagonistModel != null) protagonistModel.SetActive(false);
+                RestoreSavedFog();
             }
+        }
+
+        private void CaptureOriginalFog()
+        {
+            if (_hasSavedFog) return;
+            _hasSavedFog = true;
+            _savedFogEnabled = RenderSettings.fog;
+            _savedFogDensity = RenderSettings.fogDensity;
+            _savedFogStart = RenderSettings.fogStartDistance;
+            _savedFogEnd = RenderSettings.fogEndDistance;
+        }
+
+        private void ApplyBlendedFog(float touhouWeight)
+        {
+            if (!_hasSavedFog) return;
+            float t = Mathf.Clamp01(touhouWeight);
+            RenderSettings.fog = _savedFogEnabled;
+            RenderSettings.fogDensity = Mathf.Lerp(_savedFogDensity, touhouFogDensity, t);
+            RenderSettings.fogStartDistance = Mathf.Lerp(_savedFogStart, touhouFogStartDistance, t);
+            RenderSettings.fogEndDistance = Mathf.Lerp(_savedFogEnd, touhouFogEndDistance, t);
+        }
+
+        private void RestoreSavedFog()
+        {
+            if (!_hasSavedFog) return;
+            RenderSettings.fog = _savedFogEnabled;
+            RenderSettings.fogDensity = _savedFogDensity;
+            RenderSettings.fogStartDistance = _savedFogStart;
+            RenderSettings.fogEndDistance = _savedFogEnd;
+            _hasSavedFog = false;
         }
 
         private void SpawnTouhouWave(int waveIndex, float baseAngleDeg)

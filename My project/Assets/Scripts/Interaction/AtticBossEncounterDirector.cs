@@ -22,9 +22,9 @@ namespace ProjectRac.Interaction
         [SerializeField] private Transform grandClockTransform;
         [SerializeField] private GameObject expandedArenaLightsRoot;
         [SerializeField] private float expansionDuration = 1.65f;
-        [SerializeField] private Vector3 wallNorthExpandOffset = new Vector3(0f, 0f, 10.5f);
-        [SerializeField] private Vector3 wallWestExpandOffset = new Vector3(-5.0f, 0f, 0f);
-        [SerializeField] private Vector3 wallEastExpandOffset = new Vector3(5.0f, 0f, 0f);
+        [SerializeField] private Vector3 wallNorthExpandOffset = new Vector3(0f, 0f, 17.0f);
+        [SerializeField] private Vector3 wallWestExpandOffset = new Vector3(-5.5f, 0f, 0f);
+        [SerializeField] private Vector3 wallEastExpandOffset = new Vector3(5.5f, 0f, 0f);
         [SerializeField] private AudioClip arenaExpandSound;
 
         [Header("Boss & Visual Novel Dialogue")]

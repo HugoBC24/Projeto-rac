@@ -23,9 +23,13 @@ namespace ProjectRac.Player
         [Tooltip("Concede as 3 peças, teleporta para o Sótão e encaixa automaticamente as 3 peças para iniciar a Boss Fight.")]
         [SerializeField] private bool startBossFightNow = false;
 
+        [Tooltip("Dispara direto a Fase Touhou (70% de vida da Boss, câmera subindo fluida + modelo da protagonista).")]
+        [SerializeField] private bool triggerTouhouPhaseNow = false;
+
         private bool _appliedPieces;
         private bool _appliedTeleport;
         private bool _appliedBossStart;
+        private bool _appliedTouhou;
 
         private void Update()
         {
@@ -61,6 +65,32 @@ namespace ProjectRac.Player
             {
                 _appliedBossStart = false;
             }
+
+            if (triggerTouhouPhaseNow && !_appliedTouhou)
+            {
+                _appliedTouhou = true;
+                TriggerTouhouDirectly();
+            }
+            else if (!triggerTouhouPhaseNow)
+            {
+                _appliedTouhou = false;
+            }
+        }
+
+        [ContextMenu("Testar Fase Touhou Agora")]
+        public void TriggerTouhouDirectly()
+        {
+            var vn = FindAnyObjectByType<VisualNovelDialogueUI>(FindObjectsInactive.Include);
+            if (vn != null && VisualNovelDialogueUI.IsActive) vn.SkipDialogue();
+
+            var touhou = FindAnyObjectByType<BossTouhouPhaseController>(FindObjectsInactive.Include);
+            var boss = FindAnyObjectByType<ProjectRac.Enemy.EnemyRangedAI>(FindObjectsInactive.Include);
+            if (boss != null && !boss.gameObject.activeInHierarchy)
+            {
+                boss.gameObject.SetActive(true);
+            }
+            TeleportInFrontOfAtticClock();
+            touhou?.TriggerTouhouPhase();
         }
 
         [ContextMenu("Dar 3 Pecas do Relogio + Chave do Sotao")]

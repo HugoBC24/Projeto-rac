@@ -128,7 +128,7 @@ namespace ProjectRac.Enemy
             if (animator == null || animator.runtimeAnimatorController == null) return;
             foreach (var clip in animator.runtimeAnimatorController.animationClips)
             {
-                if (clip != null && clip.name == "Attack" && clip.length > 0.05f)
+                if (clip != null && (clip.name == "Attack" || clip.name == "IdleAttack") && clip.length > 0.05f)
                 {
                     attackClipLength = clip.length;
                     return;

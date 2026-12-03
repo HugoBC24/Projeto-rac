@@ -50,8 +50,7 @@ namespace ProjectRac.UI
         public void NewGame()
         {
             Time.timeScale = 1f;
-            GameSaveManager.LoadOnNextGameScene = false;
-            GameSaveManager.ResetSessionTracking();
+            GameSaveManager.DeleteSaveFiles();
             SceneManager.LoadScene(startCutsceneSceneName);
         }
 

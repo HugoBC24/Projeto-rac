@@ -47,6 +47,27 @@ namespace ProjectRac.Save
             return File.Exists(SaveFilePath) || File.Exists(BackupFilePath);
         }
 
+        public static void DeleteSaveFiles()
+        {
+            LoadOnNextGameScene = false;
+            ResetSessionTracking();
+
+            string[] paths = { SaveFilePath, BackupFilePath, TempFilePath };
+            foreach (string path in paths)
+            {
+                try
+                {
+                    if (File.Exists(path)) File.Delete(path);
+                }
+                catch (Exception ex)
+                {
+                    Debug.LogWarning($"[GameSaveManager] Falha ao remover arquivo de save {path}: {ex.Message}");
+                }
+            }
+
+            Debug.Log("[GameSaveManager] Arquivos de save anteriores removidos para Novo Jogo.");
+        }
+
         public static bool SaveCurrentGame()
         {
             try
@@ -546,6 +567,11 @@ namespace ProjectRac.Save
                 {
                     if (tr != null && evtSet.Contains(GetHierarchyPath(tr.transform))) tr.MarkAlreadyTriggered();
                 }
+            }
+
+            foreach (var station in UnityEngine.Object.FindObjectsByType<TypewriterSaveStation>(FindObjectsInactive.Include))
+            {
+                if (station != null) station.MarkFirstReadCompleted();
             }
 
             FindAnyObjectByTypeSafe<CrosshairHUD>()?.ShowTemporaryMessage("Jogo carregado!", 2.5f);

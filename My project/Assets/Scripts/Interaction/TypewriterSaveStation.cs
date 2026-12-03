@@ -8,20 +8,33 @@ namespace ProjectRac.Interaction
     public class TypewriterSaveStation : MonoBehaviour, IInteractable
     {
         [Header("Prompt & Feedback")]
-        [SerializeField] private string promptText = "[E] Salvar Jogo (Maquina de Escrever)";
-        [SerializeField] private string savedMessage = "Jogo salvo na Maquina de Escrever!";
+        [SerializeField] private string firstReadPromptText = "[E] Ler Diário";
+        [SerializeField] private string promptText = "[E] Salvar Jogo (Diário)";
+        [SerializeField] private string savedMessage = "Progresso registrado no Diário!";
         [SerializeField] private float saveCooldown = 1.0f;
 
+        [Header("First Interaction Note (Editable)")]
+        [SerializeField] private string diaryNoteTitle = "DIÁRIO";
+        [TextArea(4, 10)]
+        [SerializeField] private string diaryIntroText =
+            "As páginas deste diário estão quase em branco...\n\n" +
+            "Posso anotar aqui tudo o que descobrir nesta mansão para não perder minhas memórias.\n\n" +
+            "(Interaja novamente com o Diário sempre que quiser salvar seu progresso.)";
+
         [Header("Audio (Optional)")]
+        [SerializeField] private AudioClip openDiarySound;
         [SerializeField] private AudioClip saveSound;
 
         [Header("Replaceable Visual (Inspector)")]
-        [Tooltip("Opcional: arraste aqui um modelo/prefab 3D customizado da maquina de escrever.")]
+        [Tooltip("Opcional: arraste aqui um modelo/prefab 3D customizado do diário.")]
         [SerializeField] private GameObject customVisualPrefab;
         [SerializeField] private Transform visualRoot;
 
         private AudioSource _audioSource;
         private float _lastSaveTime = -10f;
+        private bool _hasReadFirstTime;
+
+        public bool HasReadFirstTime => _hasReadFirstTime;
 
         private void Awake()
         {
@@ -51,10 +64,27 @@ namespace ProjectRac.Interaction
             visualRoot = root;
         }
 
-        public string GetInteractionPrompt() => promptText;
+        public void MarkFirstReadCompleted()
+        {
+            _hasReadFirstTime = true;
+        }
+
+        public string GetInteractionPrompt() => _hasReadFirstTime ? promptText : firstReadPromptText;
 
         public void Interact()
         {
+            if (!_hasReadFirstTime)
+            {
+                var noteUI = FindAnyObjectByType<NoteInspectionUI>(FindObjectsInactive.Include);
+                if (noteUI != null)
+                {
+                    _hasReadFirstTime = true;
+                    noteUI.OpenNote(diaryNoteTitle, diaryIntroText, openDiarySound != null ? openDiarySound : saveSound);
+                    return;
+                }
+                _hasReadFirstTime = true;
+            }
+
             if (Time.unscaledTime - _lastSaveTime < saveCooldown) return;
             _lastSaveTime = Time.unscaledTime;
 

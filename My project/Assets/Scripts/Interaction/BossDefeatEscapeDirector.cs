@@ -346,7 +346,9 @@ namespace ProjectRac.Interaction
             var go = new GameObject("BossSpectralAshes");
             go.transform.position = pos;
             var ps = go.AddComponent<ParticleSystem>();
+            ps.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
             var main = ps.main;
+            main.playOnAwake = false;
             main.duration = 2.6f;
             main.loop = false;
             main.startLifetime = new ParticleSystem.MinMaxCurve(1.4f, 2.5f);
@@ -366,6 +368,7 @@ namespace ProjectRac.Interaction
                 Shader sh = Shader.Find("Universal Render Pipeline/Unlit") ?? Shader.Find("Sprites/Default");
                 rend.sharedMaterial = new Material(sh) { color = new Color(0.55f, 0.86f, 1f, 1f) };
             }
+            ps.Play();
             Destroy(go, 5.5f);
         }
 

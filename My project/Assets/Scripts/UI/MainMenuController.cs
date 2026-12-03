@@ -13,6 +13,7 @@ namespace ProjectRac.UI
         [Header("Scene Flow")]
         [SerializeField] private string startCutsceneSceneName = "StartCutscene";
         [SerializeField] private string gameplaySceneName = "Game";
+        [SerializeField] private string settingsSceneName = "Settings";
 
         [Header("UI Buttons")]
         [SerializeField] private Button continueButton;
@@ -55,6 +56,12 @@ namespace ProjectRac.UI
         }
 
         public void PlayGame() => NewGame();
+
+        public void OpenSettings()
+        {
+            Time.timeScale = 1f;
+            SceneManager.LoadScene(settingsSceneName);
+        }
 
         public void QuitGame()
         {

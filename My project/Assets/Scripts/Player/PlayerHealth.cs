@@ -11,10 +11,12 @@ namespace ProjectRac.Player
         [SerializeField] private float maxHealth = 100f;
         [SerializeField] private float invulnerabilityDuration = 0.5f;
         [SerializeField] private Vector3 defaultRespawnPosition = new Vector3(0f, 0.1f, 0f);
+        [SerializeField] private bool autoRespawnOnDeath = false;
 
         public float MaxHealth => maxHealth;
         public float CurrentHealth { get; private set; }
         public float HealthNormalized => maxHealth > 0f ? Mathf.Clamp01(CurrentHealth / maxHealth) : 0f;
+        public bool IsDead => _isDead;
         public bool IsInvulnerable => Time.time < _lastDamageTime + invulnerabilityDuration;
 
         public event Action<float, float> OnHealthChanged;
@@ -80,7 +82,10 @@ namespace ProjectRac.Player
             _isDead = true;
             OnPlayerDied?.Invoke();
 
-            Respawn();
+            if (autoRespawnOnDeath)
+            {
+                Respawn();
+            }
         }
 
         private void Respawn()

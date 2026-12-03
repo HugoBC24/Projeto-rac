@@ -111,7 +111,9 @@ namespace ProjectRac.UI
             {
                 GameObject child = canvas.GetChild(i).gameObject;
                 if (child == dialoguePanelTransform.gameObject || !child.activeSelf) continue;
-                if (child.name == "NoteInspectionPanel") continue;
+                if (child.name == "NoteInspectionPanel"
+                    || child.name == "PauseMenuController"
+                    || child.name == "DeathScreenController") continue;
                 child.SetActive(false);
                 _hiddenHudObjects.Add(child);
             }

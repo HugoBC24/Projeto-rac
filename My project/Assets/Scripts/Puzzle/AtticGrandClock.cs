@@ -35,8 +35,11 @@ namespace ProjectRac.Puzzle
 
         public int PlacedPieces { get; private set; }
         public bool IsCompleted => PlacedPieces >= RequiredPieces;
+        public bool IsFreneticSpinning => _freneticSpin;
 
         private readonly bool[] _placedSlots = new bool[RequiredPieces];
+        private bool _freneticSpin;
+        private float _freneticSpeed = 720f;
         private AudioSource _audioSource;
 
         private void Awake()
@@ -49,20 +52,48 @@ namespace ProjectRac.Puzzle
                 _audioSource.playOnAwake = false;
             }
 
+            if (minuteHand == null)
+            {
+                Transform clockModel = transform.Find("AtticClock_Model");
+                if (clockModel != null) minuteHand = clockModel.Find("Cube");
+            }
+
             SyncGearVisuals();
         }
 
         private void Update()
         {
+            if (_freneticSpin)
+            {
+                if (minuteHand != null) minuteHand.Rotate(_freneticSpeed * Time.deltaTime, 0f, 0f, Space.Self);
+                if (hourHand != null) hourHand.Rotate(-_freneticSpeed * 0.35f * Time.deltaTime, 0f, 0f, Space.Self);
+                if (gearSlotVisuals != null)
+                {
+                    for (int i = 0; i < gearSlotVisuals.Length; i++)
+                    {
+                        if (gearSlotVisuals[i] != null && gearSlotVisuals[i].activeSelf)
+                            gearSlotVisuals[i].transform.Rotate((i % 2 == 0 ? 1f : -1f) * _freneticSpeed * 0.65f * Time.deltaTime, 0f, 0f, Space.Self);
+                    }
+                }
+                return;
+            }
+
             if (!IsCompleted) return;
 
-            if (minuteHand != null) minuteHand.Rotate(0f, 0f, -90f * Time.deltaTime, Space.Self);
-            if (hourHand != null) hourHand.Rotate(0f, 0f, -15f * Time.deltaTime, Space.Self);
+            if (minuteHand != null) minuteHand.Rotate(-90f * Time.deltaTime, 0f, 0f, Space.Self);
+            if (hourHand != null) hourHand.Rotate(-15f * Time.deltaTime, 0f, 0f, Space.Self);
             if (pendulumPivot != null)
             {
                 float swing = Mathf.Sin(Time.time * 3.2f) * 18f;
                 pendulumPivot.localRotation = Quaternion.Euler(0f, 0f, swing);
             }
+        }
+
+        public void StartFreneticSpin(float speedDegPerSec = 720f)
+        {
+            _freneticSpin = true;
+            _freneticSpeed = Mathf.Max(180f, speedDegPerSec);
+            PlayClip(completedSound != null ? completedSound : placeGearSound);
         }
 
         public void Configure(GameObject[] gearSlots, Transform minute, Transform hour, Transform pendulum, AtticBossEncounterDirector director = null)

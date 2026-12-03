@@ -1,3 +1,4 @@
+using System;
 using UnityEngine;
 using UnityEngine.AI;
 using ProjectRac.Inventory;
@@ -41,6 +42,7 @@ namespace ProjectRac.Interaction
         public bool IsLocked => isLocked;
         public string RequiredKeyId => requiredKeyId;
         public bool AllowEnemyOpen => allowEnemyOpen && !isLocked;
+        public event Action OnDoorUnlocked;
 
         private Quaternion _closedRotation;
         private Quaternion _targetRotation;
@@ -173,6 +175,7 @@ namespace ProjectRac.Interaction
                     SyncNavMeshObstacle();
                     PlayClip(unlockSound != null ? unlockSound : lockedSound);
                     FindAnyObjectByType<CrosshairHUD>()?.ShowTemporaryMessage(unlockedMessage, 3f);
+                    OnDoorUnlocked?.Invoke();
                     // 2-step unlock: first press unlocks with key; second press opens the door.
                     return;
                 }

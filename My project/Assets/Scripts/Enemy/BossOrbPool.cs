@@ -5,15 +5,15 @@ using ProjectRac.Player;
 namespace ProjectRac.Enemy
 {
     /// <summary>
-    /// Object pool for Touhou-style glowing red-rimmed white danmaku orbs during Boss Phase 2.
+    /// Object pool for glowing red-rimmed white orb projectiles during the Boss top-down dodge phases.
     /// </summary>
-    public class BossBulletHellPool : MonoBehaviour
+    public class BossOrbPool : MonoBehaviour
     {
         [SerializeField] private int initialCapacity = 160;
         [SerializeField] private float playerHitInvulnSeconds = 0.55f;
 
-        private readonly Queue<BossBulletHellOrb> _available = new Queue<BossBulletHellOrb>();
-        private readonly List<BossBulletHellOrb> _activeOrbs = new List<BossBulletHellOrb>();
+        private readonly Queue<BossOrbProjectile> _available = new Queue<BossOrbProjectile>();
+        private readonly List<BossOrbProjectile> _activeOrbs = new List<BossOrbProjectile>();
         private Material _coreMat;
         private Material _rimMat;
         private float _nextDamageAllowedTime;
@@ -43,12 +43,12 @@ namespace ProjectRac.Enemy
             float minX, float maxX, float minZ, float maxZ)
         {
             EnsureMaterials();
-            BossBulletHellOrb orb = _available.Count > 0 ? _available.Dequeue() : CreateOrb();
+            BossOrbProjectile orb = _available.Count > 0 ? _available.Dequeue() : CreateOrb();
             _activeOrbs.Add(orb);
             orb.Launch(this, origin, directionXZ, speed, damage, hitRadius, playerTransform, playerHealth, minX, maxX, minZ, maxZ);
         }
 
-        public void ReturnOrb(BossBulletHellOrb orb)
+        public void ReturnOrb(BossOrbProjectile orb)
         {
             if (orb == null) return;
             _activeOrbs.Remove(orb);
@@ -64,10 +64,9 @@ namespace ProjectRac.Enemy
             _activeOrbs.Clear();
         }
 
-        private BossBulletHellOrb CreateOrb()
+        private BossOrbProjectile CreateOrb()
         {
-            // Glowing crimson outer aura + bright white Touhou bullet core (visible clearly from top-down!)
-            GameObject root = new GameObject("TouhouOrb");
+            GameObject root = new GameObject("BossOrb");
             root.transform.SetParent(transform, false);
 
             GameObject rim = GameObject.CreatePrimitive(PrimitiveType.Sphere);
@@ -85,7 +84,7 @@ namespace ProjectRac.Enemy
             Destroy(core.GetComponent<Collider>());
             core.GetComponent<Renderer>().sharedMaterial = _coreMat;
 
-            var orb = root.AddComponent<BossBulletHellOrb>();
+            var orb = root.AddComponent<BossOrbProjectile>();
             root.SetActive(false);
             return orb;
         }

@@ -1,3 +1,4 @@
+using System;
 using UnityEngine;
 using ProjectRac.Interaction;
 using ProjectRac.UI;
@@ -26,6 +27,7 @@ namespace ProjectRac.Inventory
         public string KeyId => keyId;
         public string DisplayName => displayName;
         public bool IsCollected => _collected;
+        public event Action<KeyItemPickup> OnCollected;
 
         private bool _collected;
         private bool _insideDrawer;
@@ -100,6 +102,7 @@ namespace ProjectRac.Inventory
             string msg = string.IsNullOrEmpty(collectedMessage) ? $"{displayName} obtida!" : collectedMessage;
             crosshair?.ShowTemporaryMessage(msg, 3.5f);
 
+            OnCollected?.Invoke(this);
             gameObject.SetActive(false);
         }
     }

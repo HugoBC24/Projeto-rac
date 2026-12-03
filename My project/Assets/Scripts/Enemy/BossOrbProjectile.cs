@@ -4,12 +4,11 @@ using ProjectRac.Player;
 namespace ProjectRac.Enemy
 {
     /// <summary>
-    /// Lightweight Touhou-style bullet-hell orb flying smoothly in the XZ arena plane.
-    /// Uses clean 2D-fair distance detection against the player without physics bounce clutter.
+    /// Lightweight luminous orb projectile flying in the XZ arena plane during the Boss top-down phase.
     /// </summary>
-    public class BossBulletHellOrb : MonoBehaviour
+    public class BossOrbProjectile : MonoBehaviour
     {
-        private BossBulletHellPool _pool;
+        private BossOrbPool _pool;
         private Transform _playerTransform;
         private PlayerHealth _playerHealth;
         private Vector3 _velocity;
@@ -23,7 +22,7 @@ namespace ProjectRac.Enemy
         public bool IsActive => _active;
 
         public void Launch(
-            BossBulletHellPool pool,
+            BossOrbPool pool,
             Vector3 origin,
             Vector3 directionXZ,
             float speed,
@@ -64,7 +63,6 @@ namespace ProjectRac.Enemy
             Vector3 pos = transform.position + _velocity * Time.deltaTime;
             transform.position = pos;
 
-            // Out-of-arena or lifetime check
             if (Time.time >= _spawnTime + _maxLifetime ||
                 pos.x < _minX || pos.x > _maxX || pos.z < _minZ || pos.z > _maxZ)
             {
@@ -72,7 +70,6 @@ namespace ProjectRac.Enemy
                 return;
             }
 
-            // Fair 2D Touhou-style XZ hitbox against Player
             if (_playerTransform != null && _playerHealth != null && _playerHealth.CurrentHealth > 0f)
             {
                 float dx = pos.x - _playerTransform.position.x;

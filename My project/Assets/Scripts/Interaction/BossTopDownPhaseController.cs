@@ -11,17 +11,21 @@ using ProjectRac.Weapons;
 namespace ProjectRac.Interaction
 {
     /// <summary>
-    /// At 70% Boss HP, transitions smoothly (fluid camera glide, zero snap) into a top-down
-    /// Touhou-style bullet-hell phase: Boss becomes invulnerable in the center of the Attic,
-    /// Protagonista 3D model is revealed, shooting is disabled, and the player dodges glowing
-    /// danmaku patterns for a configurable duration (default 15s) before smoothly returning to FPS.
+    /// Orchestrates the Boss top-down dodge phases (triggered at 70% and 20% Boss HP):
+    /// Boss becomes invulnerable at the center of the Attic, camera glides smoothly overhead,
+    /// fog softens, ceiling/chandeliers hide, protagonist model activates with shooting disabled,
+    /// and radial orb waves spawn for configurable per-phase durations before smoothly returning to FPS.
     /// </summary>
-    public class BossTouhouPhaseController : MonoBehaviour
+    public class BossTopDownPhaseController : MonoBehaviour
     {
-        [Header("Phase Trigger & Timing")]
-        [SerializeField, Range(0.1f, 0.95f)] private float triggerHealthPercent = 0.70f;
-        [Tooltip("Tempo em segundos que os padroes Touhou ficam spawnando.")]
-        [SerializeField] private float phaseDuration = 15f;
+        [Header("Phase Triggers & Durations (Editable)")]
+        [SerializeField, Range(0.1f, 0.95f)] private float firstPhaseHealthPercent = 0.70f;
+        [Tooltip("Duracao (segundos) da 1a fase vista de cima (70% de vida).")]
+        [SerializeField] private float firstPhaseDuration = 15f;
+        [SerializeField, Range(0.05f, 0.65f)] private float secondPhaseHealthPercent = 0.20f;
+        [Tooltip("Duracao (segundos) da 2a fase vista de cima (20% de vida).")]
+        [SerializeField] private float secondPhaseDuration = 22f;
+        [SerializeField] private float secondPhaseSpeedMultiplier = 1.18f;
         [SerializeField] private float cameraTransitionDuration = 1.25f;
 
         [Header("Arena & Top-Down Camera")]
@@ -32,31 +36,32 @@ namespace ProjectRac.Interaction
         [SerializeField] private float arenaMaxZ = 14.9f;
         [SerializeField] private float topDownCameraHeight = 36.5f;
         [SerializeField] private float topDownFieldOfView = 44f;
-        [SerializeField] private float touhouFogDensity = 0.004f;
-        [SerializeField] private float touhouFogStartDistance = 42f;
-        [SerializeField] private float touhouFogEndDistance = 110f;
+        [SerializeField] private float topDownFogDensity = 0.004f;
+        [SerializeField] private float topDownFogStartDistance = 42f;
+        [SerializeField] private float topDownFogEndDistance = 110f;
         [SerializeField] private float bossMoveSpeed = 6.5f;
         [SerializeField] private float playerDodgeSpeed = 8.2f;
 
-        [Header("Touhou Bullet-Hell Pattern")]
+        [Header("Orb Pattern Settings")]
         [SerializeField] private float waveInterval = 0.55f;
-        [SerializeField] private int bulletsPerRing = 20;
+        [SerializeField] private int orbsPerRing = 20;
         [SerializeField] private int safeGapSlots = 3;
-        [SerializeField] private float bulletSpeed = 6.8f;
+        [SerializeField] private float orbSpeed = 6.8f;
         [SerializeField] private float spiralTurnRateDeg = 24f;
-        [SerializeField] private float bulletDamage = 10f;
-        [SerializeField] private float bulletHitRadius = 0.55f;
+        [SerializeField] private float orbDamage = 10f;
+        [SerializeField] private float orbHitRadius = 0.55f;
 
         [Header("References")]
         [SerializeField] private EnemyRangedAI bossAI;
         [SerializeField] private EnemyHealth bossHealth;
         [SerializeField] private GameObject protagonistModel;
-        [SerializeField] private BossBulletHellPool bulletPool;
+        [SerializeField] private BossOrbPool orbPool;
         [SerializeField] private List<Renderer> atticCeilingRenderers = new List<Renderer>();
 
-        public bool HasTriggered { get; private set; }
+        public bool TriggeredFirstPhase { get; private set; }
+        public bool TriggeredSecondPhase { get; private set; }
         public bool IsPhaseActive { get; private set; }
-        public float RemainingTime { get; private set; }
+        public int CurrentPhaseNumber { get; private set; }
         public Camera TopDownCamera => _topDownCamera;
 
         private Camera _fpsCamera;
@@ -74,10 +79,7 @@ namespace ProjectRac.Interaction
         private bool _canDodgeMove;
         private bool _hasSavedFog;
         private bool _savedFogEnabled;
-        private float _savedFogDensity;
-        private float _savedFogStart;
-        private float _savedFogEnd;
-        private GUIStyle _timerStyle;
+        private float _savedFogDensity, _savedFogStart, _savedFogEnd;
 
         private void Awake()
         {
@@ -97,15 +99,9 @@ namespace ProjectRac.Interaction
             RestoreSavedFog();
         }
 
-        private void OnDestroy()
-        {
-            RestoreSavedFog();
-        }
+        private void OnDestroy() => RestoreSavedFog();
 
-        public void Configure(
-            EnemyRangedAI boss,
-            GameObject protagModel,
-            List<Renderer> ceilingRends)
+        public void Configure(EnemyRangedAI boss, GameObject protagModel, List<Renderer> ceilingRends)
         {
             bossAI = boss;
             bossHealth = boss != null ? boss.GetComponent<EnemyHealth>() : null;
@@ -113,18 +109,20 @@ namespace ProjectRac.Interaction
             atticCeilingRenderers = ceilingRends ?? new List<Renderer>();
         }
 
+        public void RecycleAllOrbs() => orbPool?.RecycleAll();
+
         private void ResolveReferences()
         {
             if (bossAI == null) bossAI = GetComponentInChildren<EnemyRangedAI>(true);
             if (bossHealth == null && bossAI != null) bossHealth = bossAI.GetComponent<EnemyHealth>();
-            if (bulletPool == null)
+            if (orbPool == null)
             {
-                bulletPool = GetComponentInChildren<BossBulletHellPool>(true);
-                if (bulletPool == null)
+                orbPool = GetComponentInChildren<BossOrbPool>(true);
+                if (orbPool == null)
                 {
-                    var poolObj = new GameObject("BossBulletHellPool");
+                    var poolObj = new GameObject("BossOrbPool");
                     poolObj.transform.SetParent(transform, false);
-                    bulletPool = poolObj.AddComponent<BossBulletHellPool>();
+                    orbPool = poolObj.AddComponent<BossOrbPool>();
                 }
             }
 
@@ -154,38 +152,60 @@ namespace ProjectRac.Interaction
 
         private void HandleBossHealthChanged(float current, float max)
         {
-            if (HasTriggered || max <= 0f) return;
-            if (current > 0f && (current / max) <= triggerHealthPercent)
+            if (IsPhaseActive || max <= 0f || current <= 0f) return;
+            float ratio = current / max;
+
+            if (!TriggeredFirstPhase && ratio <= firstPhaseHealthPercent)
             {
-                TriggerTouhouPhase();
+                TriggeredFirstPhase = true;
+                StartPhase(1, firstPhaseDuration, 1f);
+            }
+            else if (!TriggeredSecondPhase && ratio <= secondPhaseHealthPercent)
+            {
+                TriggeredSecondPhase = true;
+                StartPhase(2, secondPhaseDuration, Mathf.Max(1f, secondPhaseSpeedMultiplier));
             }
         }
 
-        public void TriggerTouhouPhase()
+        public void TriggerTopDownPhase(int phaseNumber = 1)
         {
-            if (HasTriggered) return;
+            if (IsPhaseActive) return;
             ResolveReferences();
             if (bossAI == null || bossHealth == null || _playerTransform == null) return;
-            HasTriggered = true;
-            StartCoroutine(TouhouPhaseRoutine());
+
+            if (phaseNumber <= 1)
+            {
+                TriggeredFirstPhase = true;
+                StartPhase(1, firstPhaseDuration, 1f);
+            }
+            else
+            {
+                TriggeredSecondPhase = true;
+                StartPhase(2, secondPhaseDuration, Mathf.Max(1f, secondPhaseSpeedMultiplier));
+            }
+        }
+
+        private void StartPhase(int phaseNumber, float duration, float speedMult)
+        {
+            ResolveReferences();
+            if (bossAI == null || bossHealth == null || _playerTransform == null) return;
+            CurrentPhaseNumber = phaseNumber;
+            StartCoroutine(TopDownPhaseRoutine(Mathf.Max(0.5f, duration), speedMult));
         }
 
         private void Update()
         {
-            if (IsPhaseActive)
+            if (IsPhaseActive && _weaponInventory != null)
             {
-                if (_weaponInventory != null)
-                {
-                    if (_weaponInventory.enabled) _weaponInventory.enabled = false;
-                    if (_weaponInventory.CurrentWeapon is MonoBehaviour wb && wb.enabled) wb.enabled = false;
-                }
+                if (_weaponInventory.enabled) _weaponInventory.enabled = false;
+                if (_weaponInventory.CurrentWeapon is MonoBehaviour wb && wb.enabled) wb.enabled = false;
             }
 
             if (!_canDodgeMove || _playerTransform == null) return;
-            HandleTopDownDodgeMovement();
+            HandleTopDownMovement();
         }
 
-        private void HandleTopDownDodgeMovement()
+        private void HandleTopDownMovement()
         {
             var kb = Keyboard.current;
             if (kb == null) return;
@@ -199,12 +219,10 @@ namespace ProjectRac.Interaction
             Vector3 move = new Vector3(ix, 0f, iz);
             if (move.sqrMagnitude > 1f) move.Normalize();
 
-            Vector3 delta = move * (playerDodgeSpeed * Time.deltaTime);
-            Vector3 nextPos = _playerTransform.position + delta;
+            Vector3 nextPos = _playerTransform.position + move * (playerDodgeSpeed * Time.deltaTime);
             nextPos.x = Mathf.Clamp(nextPos.x, arenaMinX, arenaMaxX);
             nextPos.z = Mathf.Clamp(nextPos.z, arenaMinZ, arenaMaxZ);
 
-            // Keep a minimum personal space around the Boss in the center so player never clips inside her
             Vector2 fromBoss = new Vector2(nextPos.x - arenaCenter.x, nextPos.z - arenaCenter.z);
             const float minBossDist = 1.45f;
             if (fromBoss.sqrMagnitude < minBossDist * minBossDist)
@@ -225,22 +243,15 @@ namespace ProjectRac.Interaction
             }
         }
 
-        private IEnumerator TouhouPhaseRoutine()
+        private IEnumerator TopDownPhaseRoutine(float duration, float speedMult)
         {
             IsPhaseActive = true;
-            RemainingTime = phaseDuration;
-
-            // Capture original scene fog settings so we can fade smoothly down & restore identically
             CaptureOriginalFog();
 
-            // 1. Boss becomes invulnerable and pauses normal shooting
             bossHealth.SetInvulnerable(true);
             bossAI.EnterEncounterIdle(_playerTransform);
-
-            // 2. Lock FPS gameplay & weapons (no shooting allowed)
             SetFpsGameplayEnabled(false);
 
-            // Ensure player is not standing directly on top of the center Boss spot
             Vector2 pFromCenter = new Vector2(_playerTransform.position.x - arenaCenter.x, _playerTransform.position.z - arenaCenter.z);
             if (pFromCenter.magnitude < 3.5f)
             {
@@ -249,12 +260,10 @@ namespace ProjectRac.Interaction
                 if (_playerCc != null) _playerCc.enabled = true;
             }
 
-            // 3. Create/prep top-down camera starting seamlessly at FPS camera's exact pose!
             EnsureTopDownCamera();
             Vector3 startCamPos = _fpsCamera != null ? _fpsCamera.transform.position : _playerTransform.position + Vector3.up * 1.6f;
             Quaternion startCamRot = _fpsCamera != null ? _fpsCamera.transform.rotation : _playerTransform.rotation;
             float startFov = _fpsCamera != null ? _fpsCamera.fieldOfView : 60f;
-
             Vector3 topPos = arenaCenter + Vector3.up * topDownCameraHeight;
             Quaternion topRot = Quaternion.Euler(90f, 0f, 0f);
 
@@ -263,42 +272,34 @@ namespace ProjectRac.Interaction
             _topDownCamera.enabled = true;
             if (_fpsCamera != null) _fpsCamera.enabled = false;
 
-            // 4. Simultaneously glide Boss to center AND fluidly glide Camera up to top-down view!
             Coroutine moveBossRoutine = StartCoroutine(MoveBossToCenterRoutine());
             yield return StartCoroutine(GlideCameraRoutine(startCamPos, startCamRot, startFov, topPos, topRot, topDownFieldOfView, entering: true));
             yield return moveBossRoutine;
 
-            // 5. Bullet-hell dodging phase (duration editable in Inspector!)
             _canDodgeMove = true;
             float elapsed = 0f;
             float waveTimer = 0f;
             float spiralAngle = 0f;
             int waveIndex = 0;
 
-            while (elapsed < phaseDuration)
+            while (elapsed < duration)
             {
                 if (_playerHealth != null && _playerHealth.CurrentHealth <= 0f) break;
                 elapsed += Time.deltaTime;
-                RemainingTime = Mathf.Max(0f, phaseDuration - elapsed);
-
                 waveTimer -= Time.deltaTime;
                 if (waveTimer <= 0f)
                 {
-                    waveTimer = Mathf.Max(0.12f, waveInterval);
-                    SpawnTouhouWave(waveIndex, spiralAngle);
+                    waveTimer = Mathf.Max(0.12f, waveInterval / speedMult);
+                    SpawnOrbWave(waveIndex, spiralAngle, speedMult);
                     spiralAngle += spiralTurnRateDeg;
                     waveIndex++;
                 }
-
                 yield return null;
             }
 
-            // 6. End Touhou phase: stop dodge movement, clear all orbs, glide camera smoothly back to FPS!
             _canDodgeMove = false;
-            RemainingTime = 0f;
-            bulletPool?.RecycleAll();
+            orbPool?.RecycleAll();
 
-            // Aim player toward Boss before docking camera back into FPS eyes
             Vector3 lookBoss = arenaCenter - _playerTransform.position;
             lookBoss.y = 0f;
             if (lookBoss.sqrMagnitude > 0.001f) _playerTransform.rotation = Quaternion.LookRotation(lookBoss.normalized);
@@ -314,13 +315,11 @@ namespace ProjectRac.Interaction
             SetCeilingVisible(true);
             SetFpsGameplayEnabled(true);
 
-            // 7. Boss becomes vulnerable again and resumes normal FPS Boss Fight!
             bossHealth.SetInvulnerable(false);
             if (!bossHealth.IsDead && (_playerHealth == null || _playerHealth.CurrentHealth > 0f))
             {
                 bossAI.StartRelentlessChase(_playerTransform);
             }
-
             IsPhaseActive = false;
         }
 
@@ -342,7 +341,6 @@ namespace ProjectRac.Interaction
                 agent.ResetPath();
             }
 
-            // Smooth final snap to exact center
             Vector3 start = bossAI.transform.position;
             float t = 0f;
             while (t < 0.25f)
@@ -356,19 +354,17 @@ namespace ProjectRac.Interaction
 
         private IEnumerator GlideCameraRoutine(
             Vector3 fromPos, Quaternion fromRot, float fromFov,
-            Vector3 toPos, Quaternion toRot, float toFov,
-            bool entering)
+            Vector3 toPos, Quaternion toRot, float toFov, bool entering)
         {
             float dur = Mathf.Max(0.2f, cameraTransitionDuration);
             float elapsed = 0f;
-            bool ceilingSwitched = false;
-            bool modelSwitched = false;
+            bool ceilingSwitched = false, modelSwitched = false;
 
             while (elapsed < dur)
             {
                 elapsed += Time.deltaTime;
                 float u = Mathf.Clamp01(elapsed / dur);
-                float ease = u * u * (3f - 2f * u); // SmoothStep
+                float ease = u * u * (3f - 2f * u);
 
                 _topDownCamera.transform.position = Vector3.Lerp(fromPos, toPos, ease);
                 _topDownCamera.transform.rotation = Quaternion.Slerp(fromRot, toRot, ease);
@@ -385,97 +381,45 @@ namespace ProjectRac.Interaction
                     if (!ceilingSwitched && u >= 0.72f) { ceilingSwitched = true; SetCeilingVisible(true); }
                     if (!modelSwitched && u >= 0.82f) { modelSwitched = true; if (protagonistModel != null) protagonistModel.SetActive(false); }
                 }
-
                 yield return null;
             }
 
             _topDownCamera.transform.SetPositionAndRotation(toPos, toRot);
             _topDownCamera.fieldOfView = toFov;
-            if (entering)
-            {
-                if (protagonistModel != null) protagonistModel.SetActive(true);
-                SetCeilingVisible(false);
-                ApplyBlendedFog(1f);
-            }
-            else
-            {
-                SetCeilingVisible(true);
-                if (protagonistModel != null) protagonistModel.SetActive(false);
-                RestoreSavedFog();
-            }
+            if (entering) { if (protagonistModel != null) protagonistModel.SetActive(true); SetCeilingVisible(false); ApplyBlendedFog(1f); }
+            else { SetCeilingVisible(true); if (protagonistModel != null) protagonistModel.SetActive(false); RestoreSavedFog(); }
         }
 
-        private void CaptureOriginalFog()
+        private void SpawnOrbWave(int waveIndex, float baseAngleDeg, float speedMult)
         {
-            if (_hasSavedFog) return;
-            _hasSavedFog = true;
-            _savedFogEnabled = RenderSettings.fog;
-            _savedFogDensity = RenderSettings.fogDensity;
-            _savedFogStart = RenderSettings.fogStartDistance;
-            _savedFogEnd = RenderSettings.fogEndDistance;
-        }
-
-        private void ApplyBlendedFog(float touhouWeight)
-        {
-            if (!_hasSavedFog) return;
-            float t = Mathf.Clamp01(touhouWeight);
-            RenderSettings.fog = _savedFogEnabled;
-            RenderSettings.fogDensity = Mathf.Lerp(_savedFogDensity, touhouFogDensity, t);
-            RenderSettings.fogStartDistance = Mathf.Lerp(_savedFogStart, touhouFogStartDistance, t);
-            RenderSettings.fogEndDistance = Mathf.Lerp(_savedFogEnd, touhouFogEndDistance, t);
-        }
-
-        private void RestoreSavedFog()
-        {
-            if (!_hasSavedFog) return;
-            RenderSettings.fog = _savedFogEnabled;
-            RenderSettings.fogDensity = _savedFogDensity;
-            RenderSettings.fogStartDistance = _savedFogStart;
-            RenderSettings.fogEndDistance = _savedFogEnd;
-            _hasSavedFog = false;
-        }
-
-        private void SpawnTouhouWave(int waveIndex, float baseAngleDeg)
-        {
-            if (bulletPool == null) return;
-
+            if (orbPool == null) return;
             Vector3 origin = new Vector3(arenaCenter.x, arenaCenter.y + 0.95f, arenaCenter.z);
-            int count = Mathf.Max(8, bulletsPerRing);
+            int count = Mathf.Max(8, orbsPerRing);
             float step = 360f / count;
             int gapStartA = (waveIndex * 3) % count;
             int gapStartB = (gapStartA + count / 2) % count;
 
-            // Pattern 1: Expanding Touhou ring with 2 rotating safe corridors (inspired by Maze of Love!)
             for (int i = 0; i < count; i++)
             {
-                if (IsInsideGap(i, gapStartA, safeGapSlots, count) || IsInsideGap(i, gapStartB, safeGapSlots, count))
-                    continue;
-
+                if (IsInsideGap(i, gapStartA, safeGapSlots, count) || IsInsideGap(i, gapStartB, safeGapSlots, count)) continue;
                 float rad = (baseAngleDeg + i * step) * Mathf.Deg2Rad;
-                Vector3 dir = new Vector3(Mathf.Cos(rad), 0f, Mathf.Sin(rad));
-                bulletPool.SpawnOrb(origin, dir, bulletSpeed, bulletDamage, bulletHitRadius,
+                orbPool.SpawnOrb(origin, new Vector3(Mathf.Cos(rad), 0f, Mathf.Sin(rad)), orbSpeed * speedMult, orbDamage, orbHitRadius,
                     _playerTransform, _playerHealth, arenaMinX - 1f, arenaMaxX + 1f, arenaMinZ - 1f, arenaMaxZ + 1f);
             }
 
-            // Pattern 2: Counter-rotating fast inner spiral arms every other wave
             if (waveIndex % 2 == 1)
             {
                 const int arms = 4;
                 for (int a = 0; a < arms; a++)
                 {
                     float rad = (-baseAngleDeg * 1.4f + a * (360f / arms)) * Mathf.Deg2Rad;
-                    Vector3 dir = new Vector3(Mathf.Cos(rad), 0f, Mathf.Sin(rad));
-                    bulletPool.SpawnOrb(origin, dir, bulletSpeed * 1.25f, bulletDamage, bulletHitRadius,
+                    orbPool.SpawnOrb(origin, new Vector3(Mathf.Cos(rad), 0f, Mathf.Sin(rad)), orbSpeed * 1.25f * speedMult, orbDamage, orbHitRadius,
                         _playerTransform, _playerHealth, arenaMinX - 1f, arenaMaxX + 1f, arenaMinZ - 1f, arenaMaxZ + 1f);
                 }
             }
         }
 
-        private static bool IsInsideGap(int idx, int gapStart, int gapWidth, int total)
-        {
-            int diff = (idx - gapStart + total) % total;
-            return diff < gapWidth;
-        }
+        private static bool IsInsideGap(int idx, int gapStart, int gapWidth, int total) => ((idx - gapStart + total) % total) < gapWidth;
 
         private void EnsureTopDownCamera()
         {
@@ -491,12 +435,40 @@ namespace ProjectRac.Interaction
             _topDownCamera.enabled = false;
         }
 
+        private void CaptureOriginalFog()
+        {
+            if (_hasSavedFog) return;
+            _hasSavedFog = true;
+            _savedFogEnabled = RenderSettings.fog;
+            _savedFogDensity = RenderSettings.fogDensity;
+            _savedFogStart = RenderSettings.fogStartDistance;
+            _savedFogEnd = RenderSettings.fogEndDistance;
+        }
+
+        private void ApplyBlendedFog(float weight)
+        {
+            if (!_hasSavedFog) return;
+            float t = Mathf.Clamp01(weight);
+            RenderSettings.fog = _savedFogEnabled;
+            RenderSettings.fogDensity = Mathf.Lerp(_savedFogDensity, topDownFogDensity, t);
+            RenderSettings.fogStartDistance = Mathf.Lerp(_savedFogStart, topDownFogStartDistance, t);
+            RenderSettings.fogEndDistance = Mathf.Lerp(_savedFogEnd, topDownFogEndDistance, t);
+        }
+
+        private void RestoreSavedFog()
+        {
+            if (!_hasSavedFog) return;
+            RenderSettings.fog = _savedFogEnabled;
+            RenderSettings.fogDensity = _savedFogDensity;
+            RenderSettings.fogStartDistance = _savedFogStart;
+            RenderSettings.fogEndDistance = _savedFogEnd;
+            _hasSavedFog = false;
+        }
+
         private void SetCeilingVisible(bool visible)
         {
             for (int i = 0; i < atticCeilingRenderers.Count; i++)
-            {
                 if (atticCeilingRenderers[i] != null) atticCeilingRenderers[i].enabled = visible;
-            }
         }
 
         private void SetFpsGameplayEnabled(bool enabled)
@@ -516,12 +488,8 @@ namespace ProjectRac.Interaction
             {
                 _hiddenWeaponRenderers.Clear();
                 if (_fpsCamera != null)
-                {
                     foreach (var r in _fpsCamera.GetComponentsInChildren<Renderer>(true))
-                    {
                         if (r != null && r.enabled) { r.enabled = false; _hiddenWeaponRenderers.Add(r); }
-                    }
-                }
             }
             else
             {
@@ -529,22 +497,6 @@ namespace ProjectRac.Interaction
                     if (_hiddenWeaponRenderers[i] != null) _hiddenWeaponRenderers[i].enabled = true;
                 _hiddenWeaponRenderers.Clear();
             }
-        }
-
-        private void OnGUI()
-        {
-            if (!IsPhaseActive || !_canDodgeMove) return;
-            if (_timerStyle == null)
-            {
-                _timerStyle = new GUIStyle(GUI.skin.label)
-                {
-                    fontSize = 28,
-                    fontStyle = FontStyle.Bold,
-                    alignment = TextAnchor.UpperCenter
-                };
-                _timerStyle.normal.textColor = new Color(1f, 0.92f, 0.72f, 1f);
-            }
-            GUI.Label(new Rect(0f, 22f, Screen.width, 48f), $"DESVIE! {RemainingTime:F1}s", _timerStyle);
         }
     }
 }

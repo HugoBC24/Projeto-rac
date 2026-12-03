@@ -1,5 +1,6 @@
 using UnityEngine;
 using UnityEngine.InputSystem;
+using ProjectRac.Inventory;
 using ProjectRac.Player;
 using ProjectRac.UI;
 
@@ -55,6 +56,47 @@ namespace ProjectRac.Interaction
                 _audioSource.spatialBlend = 0.85f;
                 _audioSource.loop = true;
                 _audioSource.playOnAwake = false;
+            }
+        }
+
+        private void Start()
+        {
+            IgnoreFloorItemCollisions();
+        }
+
+        public void ConfigurePrompts(string hover, string holding = null)
+        {
+            if (!string.IsNullOrEmpty(hover)) hoverPrompt = hover;
+            if (!string.IsNullOrEmpty(holding)) holdingPrompt = holding;
+        }
+
+        public void SetScrapeSound(AudioClip clip) => scrapeSound = clip;
+
+        private void IgnoreFloorItemCollisions()
+        {
+            var myCols = GetComponentsInChildren<Collider>(true);
+            if (myCols == null || myCols.Length == 0) return;
+
+            IgnoreAgainstType<InspectableNote>(myCols);
+            IgnoreAgainstType<KeyItemPickup>(myCols);
+            IgnoreAgainstType<ClockPiecePickup>(myCols);
+        }
+
+        private static void IgnoreAgainstType<T>(Collider[] myCols) where T : Component
+        {
+            var targets = FindObjectsByType<T>(FindObjectsInactive.Include);
+            for (int i = 0; i < targets.Length; i++)
+            {
+                var cols = targets[i].GetComponentsInChildren<Collider>(true);
+                for (int j = 0; j < cols.Length; j++)
+                {
+                    if (cols[j] == null) continue;
+                    for (int k = 0; k < myCols.Length; k++)
+                    {
+                        if (myCols[k] != null && myCols[k] != cols[j])
+                            Physics.IgnoreCollision(myCols[k], cols[j], true);
+                    }
+                }
             }
         }
 

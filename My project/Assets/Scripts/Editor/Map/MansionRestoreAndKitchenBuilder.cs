@@ -33,11 +33,45 @@ namespace ProjectRac.Editor.Map
             RestoreDaughterRoomFromRecovery(mainScene);
             SwapRemainingDressersToReference();
             RemodelKitchenPrepIsland();
+            SyncAllDresserBackWallsInPlace();
 
             EditorSceneManager.MarkSceneDirty(mainScene);
             EditorSceneManager.SaveScene(mainScene);
 
             Debug.Log("[MansionRestoreAndKitchenBuilder] Quarto da Filha restaurado, gaveteiros padronizados e ilha da cozinha remodelada!");
+        }
+
+        [MenuItem("Tools/Fix Rotated Dresser BackWalls In-Place")]
+        public static void FixAllDresserBackWallsOnly()
+        {
+            var mainScene = EditorSceneManager.OpenScene(GameScenePath, OpenSceneMode.Single);
+            SyncAllDresserBackWallsInPlace();
+            EditorSceneManager.MarkSceneDirty(mainScene);
+            EditorSceneManager.SaveScene(mainScene);
+            Debug.Log("[MansionRestoreAndKitchenBuilder] Todos os Drawer_BackWall padronizados in-place!");
+        }
+
+        private static void SyncAllDresserBackWallsInPlace()
+        {
+            int fixedCount = 0;
+            foreach (var dc in Object.FindObjectsByType<DrawerController>(FindObjectsInactive.Include))
+            {
+                if (dc == null || dc.transform.parent == null) continue;
+                string parentName = dc.transform.parent.name;
+                string pLow = parentName.ToLowerInvariant();
+                if (pLow.Contains("parentsdesk") || pLow.Contains("kitchen_prepisland")) continue;
+
+                Transform back = dc.transform.Find("Drawer_BackWall");
+                if (back == null) continue;
+
+                // Flush with Left (-0.414) / Right (+0.414) and height 0.21, sitting cleanly at z = -0.205
+                back.localPosition = new Vector3(0f, 0f, -0.205f);
+                back.localRotation = Quaternion.identity;
+                back.localScale = new Vector3(0.858f, 0.21f, 0.03f);
+                EditorUtility.SetDirty(back);
+                fixedCount++;
+            }
+            Debug.Log($"[MansionRestoreAndKitchenBuilder] {fixedCount} Drawer_BackWall ajustados in-place para (0,0,-0.205) scale=(0.858,0.21,0.03).");
         }
 
         private static void RestoreDaughterRoomFromRecovery(Scene mainScene)

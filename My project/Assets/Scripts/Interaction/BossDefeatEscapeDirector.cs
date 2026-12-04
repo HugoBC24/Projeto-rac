@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
+using TMPro;
 using ProjectRac.Enemy;
 using ProjectRac.Inventory;
 using ProjectRac.Player;
@@ -39,15 +40,23 @@ namespace ProjectRac.Interaction
         [SerializeField] private Vector3 keyDropPosition = new Vector3(-1.00f, 7.98f, 0.00f);
         [SerializeField] private float clockCloseupDuration = 2.4f;
         [SerializeField] private float cameraGlideDuration = 0.85f;
+        [Header("Escape Countdown & Collapse Holes")]
+        [SerializeField] private float escapeTimeLimit = 20f;
+        [SerializeField] private GameObject escapeHolesRoot;
         [SerializeField] private string endCutsceneSceneName = "EndCutscene";
 
         public bool BossDefeated { get; private set; }
         public bool EscapeActive { get; private set; }
+        public bool IsCountdownRunning => _countdownRunning;
+        public float RemainingEscapeTime => _remainingEscapeTime;
         public KeyItemPickup DroppedGoldenKey => _droppedKey;
 
         private KeyItemPickup _droppedKey;
         private AudioSource _audioSource;
         private Camera _closeupCamera;
+        private TMP_Text _escapeTimerText;
+        private float _remainingEscapeTime;
+        private bool _countdownRunning;
         private bool _loadingEnding;
 
         private void Awake()
@@ -60,6 +69,38 @@ namespace ProjectRac.Interaction
                 _audioSource.playOnAwake = false;
             }
             ResolveReferences();
+            if (escapeHolesRoot != null) escapeHolesRoot.SetActive(false);
+        }
+
+        private void Update()
+        {
+            if (!_countdownRunning || _loadingEnding) return;
+
+            _remainingEscapeTime -= Time.deltaTime;
+            if (_escapeTimerText != null)
+            {
+                float shown = Mathf.Max(0f, _remainingEscapeTime);
+                _escapeTimerText.text = $"FUJA! {shown:0.0}s";
+                _escapeTimerText.color = shown <= 6f
+                    ? new Color(1.0f, 0.22f, 0.22f, 1f)
+                    : new Color(0.98f, 0.94f, 0.84f, 1f);
+            }
+
+            if (_remainingEscapeTime <= 0f)
+            {
+                _countdownRunning = false;
+                if (_escapeTimerText != null) _escapeTimerText.gameObject.SetActive(false);
+
+                var player = GameObject.FindWithTag("Player") ?? GameObject.Find("Player");
+                var fpsCam = player != null ? player.GetComponentInChildren<Camera>(true) : null;
+                fpsCam?.GetComponent<CollapseCameraShake>()?.StopCollapseShake();
+
+                var health = player != null ? player.GetComponent<PlayerHealth>() : FindAnyObjectByType<PlayerHealth>();
+                if (health != null && !health.IsDead)
+                {
+                    health.TakeDamage(9999f, health.transform.position, Vector3.down);
+                }
+            }
         }
 
         private void OnEnable()
@@ -254,20 +295,69 @@ namespace ProjectRac.Interaction
                 if (look != null) look.enabled = true;
             }
 
-            // Start continuous collapse camera shake as Elita flees down to Door_MainEntrance
+            // Start continuous collapse camera shake, open floor holes and start 20s escape timer
+            BeginCollapseEscapeRun(fpsCam);
+        }
+
+        public void BeginCollapseEscapeRun(Camera fpsCam = null)
+        {
+            EscapeActive = true;
+            if (fpsCam == null)
+            {
+                var p = GameObject.FindWithTag("Player") ?? GameObject.Find("Player");
+                fpsCam = p != null ? p.GetComponentInChildren<Camera>(true) : null;
+            }
+
             if (fpsCam != null)
             {
                 var shake = fpsCam.GetComponent<CollapseCameraShake>() ?? fpsCam.gameObject.AddComponent<CollapseCameraShake>();
                 shake.StartCollapseShake();
             }
 
-            FindAnyObjectByType<CrosshairHUD>()?.ShowTemporaryMessage("A mansao esta desmoronando! Corra para a porta principal!", 5.0f);
+            if (escapeHolesRoot != null) escapeHolesRoot.SetActive(true);
+
+            _remainingEscapeTime = Mathf.Max(5f, escapeTimeLimit);
+            _countdownRunning = true;
+            EnsureEscapeTimerUI();
+            if (_escapeTimerText != null)
+            {
+                _escapeTimerText.gameObject.SetActive(true);
+                _escapeTimerText.text = $"FUJA! {_remainingEscapeTime:0.0}s";
+            }
+
+            FindAnyObjectByType<CrosshairHUD>()?.ShowTemporaryMessage("A mansao esta desmoronando! Pule os buracos e corra para a porta principal!", 5.0f);
+        }
+
+        private void EnsureEscapeTimerUI()
+        {
+            if (_escapeTimerText != null) return;
+            var hudCanvas = GameObject.Find("HUD_Canvas");
+            if (hudCanvas == null) return;
+
+            var go = new GameObject("EscapeCountdownText");
+            go.transform.SetParent(hudCanvas.transform, false);
+            var txt = go.AddComponent<TextMeshProUGUI>();
+            txt.fontSize = 48;
+            txt.fontStyle = FontStyles.Bold;
+            txt.alignment = TextAlignmentOptions.Center;
+            txt.color = new Color(0.98f, 0.94f, 0.84f, 1f);
+            txt.raycastTarget = false;
+
+            var rt = go.GetComponent<RectTransform>();
+            rt.anchorMin = new Vector2(0.5f, 1f);
+            rt.anchorMax = new Vector2(0.5f, 1f);
+            rt.pivot = new Vector2(0.5f, 1f);
+            rt.anchoredPosition = new Vector2(0f, -36f);
+            rt.sizeDelta = new Vector2(520f, 70f);
+            _escapeTimerText = txt;
         }
 
         private void HandleMainDoorUnlocked()
         {
             if (_loadingEnding) return;
             _loadingEnding = true;
+            _countdownRunning = false;
+            if (_escapeTimerText != null) _escapeTimerText.gameObject.SetActive(false);
             StartCoroutine(FadeToWhiteAndLoadEndingRoutine());
         }
 

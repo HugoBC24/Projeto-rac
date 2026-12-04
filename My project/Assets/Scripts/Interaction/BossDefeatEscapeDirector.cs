@@ -43,6 +43,7 @@ namespace ProjectRac.Interaction
         [Header("Escape Countdown & Collapse Holes")]
         [SerializeField] private float escapeTimeLimit = 20f;
         [SerializeField] private GameObject escapeHolesRoot;
+        [SerializeField] private GameObject[] escapeFloorPlugs;
         [SerializeField] private string endCutsceneSceneName = "EndCutscene";
 
         public bool BossDefeated { get; private set; }
@@ -70,6 +71,16 @@ namespace ProjectRac.Interaction
             }
             ResolveReferences();
             if (escapeHolesRoot != null) escapeHolesRoot.SetActive(false);
+            SetFloorPlugsActive(true);
+        }
+
+        private void SetFloorPlugsActive(bool active)
+        {
+            if (escapeFloorPlugs == null) return;
+            for (int i = 0; i < escapeFloorPlugs.Length; i++)
+            {
+                if (escapeFloorPlugs[i] != null) escapeFloorPlugs[i].SetActive(active);
+            }
         }
 
         private void Update()
@@ -314,6 +325,7 @@ namespace ProjectRac.Interaction
                 shake.StartCollapseShake();
             }
 
+            SetFloorPlugsActive(false);
             if (escapeHolesRoot != null) escapeHolesRoot.SetActive(true);
 
             _remainingEscapeTime = Mathf.Max(5f, escapeTimeLimit);

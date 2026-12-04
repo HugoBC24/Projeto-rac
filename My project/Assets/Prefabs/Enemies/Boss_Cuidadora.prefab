@@ -128,7 +128,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: ec6737cd4bbde674fb8070b8a43db9a6, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ProjectRac.Enemy.EnemyHealth
-  maxHealth: 320
+  maxHealth: 350
   flashDuration: 0.12
   hitFlashColor: {r: 0.95, g: 0.15, b: 0.15, a: 1}
 --- !u!114 &8581307311101482381
@@ -180,7 +180,7 @@ MonoBehaviour:
   chaseSpeed: 4.2
   retreatSpeed: 3.8
   repathInterval: 0.25
-  projectileDamage: 15
+  projectileDamage: 13
   projectileSpeed: 15.5
   attackWindup: 0.45
   attackReleaseNormalized: 0.42

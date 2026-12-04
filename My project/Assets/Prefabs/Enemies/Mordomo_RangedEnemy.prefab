@@ -128,7 +128,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: ec6737cd4bbde674fb8070b8a43db9a6, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ProjectRac.Enemy.EnemyHealth
-  maxHealth: 60
+  maxHealth: 67
   flashDuration: 0.12
   hitFlashColor: {r: 0.95, g: 0.15, b: 0.15, a: 1}
 --- !u!114 &7190104325400314427

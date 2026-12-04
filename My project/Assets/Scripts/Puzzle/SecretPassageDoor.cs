@@ -13,8 +13,9 @@ namespace ProjectRac.Puzzle
         [SerializeField] private Vector3 localSlideOffset = new Vector3(0f, 0f, -1.65f);
         [SerializeField] private float slideSpeed = 2.2f;
 
-        [Header("Navigation & Audio")]
+        [Header("Navigation, Lighting & Audio")]
         [SerializeField] private NavMeshObstacle navMeshObstacle;
+        [SerializeField] private Light[] secretLights;
         [SerializeField] private AudioClip openSound;
 
         public bool IsOpen { get; private set; }
@@ -40,7 +41,14 @@ namespace ProjectRac.Puzzle
                 _audioSource.playOnAwake = false;
             }
 
+            if (secretLights == null || secretLights.Length == 0)
+            {
+                Transform root = transform.parent != null ? transform.parent : transform;
+                secretLights = root.GetComponentsInChildren<Light>(true);
+            }
+
             SyncObstacle();
+            SyncSecretLights();
         }
 
         private void Update()
@@ -92,7 +100,23 @@ namespace ProjectRac.Puzzle
                 }
             }
 
+            if (secretLights == null || secretLights.Length == 0)
+            {
+                Transform root = transform.parent != null ? transform.parent : transform;
+                secretLights = root.GetComponentsInChildren<Light>(true);
+            }
+
             SyncObstacle();
+            SyncSecretLights();
+        }
+
+        private void SyncSecretLights()
+        {
+            if (secretLights == null) return;
+            for (int i = 0; i < secretLights.Length; i++)
+            {
+                if (secretLights[i] != null) secretLights[i].enabled = IsOpen;
+            }
         }
 
         private void SyncObstacle()

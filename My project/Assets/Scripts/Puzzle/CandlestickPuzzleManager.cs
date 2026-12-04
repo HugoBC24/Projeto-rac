@@ -100,7 +100,7 @@ namespace ProjectRac.Puzzle
             _pulledInCurrentAttempt.Add(candlestick);
 
             int expectedOrder = _currentStep + 1;
-            if (candlestick.SequenceOrder == expectedOrder)
+            if (candlestick.IsMechanism && candlestick.SequenceOrder == expectedOrder)
             {
                 _currentStep++;
                 int total = mechanismCandlesticks != null && mechanismCandlesticks.Length > 0

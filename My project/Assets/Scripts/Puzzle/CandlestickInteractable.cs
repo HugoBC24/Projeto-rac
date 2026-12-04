@@ -13,6 +13,7 @@ namespace ProjectRac.Puzzle
     {
         [Header("Puzzle Role")]
         [SerializeField] private bool isMechanism = false;
+        [SerializeField] private bool isDecoyMechanism = false;
         [SerializeField] private int sequenceOrder = 0;
         [SerializeField] private string locationLabel = "";
         [SerializeField] private CandlestickPuzzleManager puzzleManager;
@@ -34,6 +35,7 @@ namespace ProjectRac.Puzzle
         [SerializeField] private AudioClip stuckSound;
 
         public bool IsMechanism => isMechanism;
+        public bool IsDecoyMechanism => isDecoyMechanism;
         public int SequenceOrder => sequenceOrder;
         public string LocationLabel => locationLabel;
         public bool IsPulled { get; private set; }
@@ -110,7 +112,7 @@ namespace ProjectRac.Puzzle
 
         public string GetInteractionPrompt()
         {
-            if (isMechanism)
+            if (isMechanism || isDecoyMechanism)
             {
                 if (IsLockedSolved || IsPulled) return "";
                 if (puzzleManager != null && (puzzleManager.IsSolved || puzzleManager.IsResetting)) return "";
@@ -121,7 +123,7 @@ namespace ProjectRac.Puzzle
 
         public void Interact()
         {
-            if (!isMechanism)
+            if (!isMechanism && !isDecoyMechanism)
             {
                 TriggerFixedFeedback();
                 return;

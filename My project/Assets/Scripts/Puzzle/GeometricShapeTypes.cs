@@ -61,8 +61,8 @@ namespace ProjectRac.Puzzle
 
         /// <summary>
         /// Invariant multiset of 6 components required to form:
-        /// Pyramid (T+T), Cylinder (Q+C), Prism (Q+T).
-        /// Total: 3 Triangles, 2 Squares, 1 Circle.
+        /// Prism (Q+T), Cylinder (Q+C), Cone (C+T).
+        /// Total: 2 Triangles, 2 Squares, 2 Circles.
         /// Any random partition of these 6 components is guaranteed 100% solvable via swaps.
         /// </summary>
         public static ShapeComponent2D[] CreateSolutionComponentPool()
@@ -71,9 +71,9 @@ namespace ProjectRac.Puzzle
             {
                 ShapeComponent2D.Triangle,
                 ShapeComponent2D.Triangle,
-                ShapeComponent2D.Triangle,
                 ShapeComponent2D.Square,
                 ShapeComponent2D.Square,
+                ShapeComponent2D.Circle,
                 ShapeComponent2D.Circle
             };
         }

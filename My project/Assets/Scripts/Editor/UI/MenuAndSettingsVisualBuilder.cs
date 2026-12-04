@@ -108,6 +108,9 @@ namespace ProjectRac.Editor.UI
             // Fullscreen ornate damask background
             CreateFullscreenBackground(canvasGo.transform, bgSprite);
 
+            // Right-side 3D protagonist portrait (head to neck/shoulders, facing forward)
+            BuildRightSideProtagonistPortrait(canvasGo.transform);
+
             // Top-left Behind Memories logo (faithful to COMOÉPRAFICAR)
             GameObject logoGo = new GameObject("TitleLogo");
             logoGo.transform.SetParent(canvasGo.transform, false);
@@ -413,6 +416,117 @@ namespace ProjectRac.Editor.UI
             slider.handleRect = handleRt;
             slider.targetGraphic = handleImg;
             return slider;
+        }
+
+        private static void BuildRightSideProtagonistPortrait(Transform canvasTransform)
+        {
+            const string modelPath = "Assets/Models/Player/Protagonista.fbx";
+            const string rtPath = "Assets/Art/UI/Menu/Menu_PortraitRT.renderTexture";
+
+            GameObject modelPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(modelPath);
+            if (modelPrefab == null)
+            {
+                Debug.LogWarning($"[MenuAndSettingsVisualBuilder] Protagonista.fbx não encontrado em {modelPath}.");
+                return;
+            }
+
+            // Create or reuse persistent RenderTexture with alpha channel
+            RenderTexture rt = AssetDatabase.LoadAssetAtPath<RenderTexture>(rtPath);
+            if (rt == null)
+            {
+                rt = new RenderTexture(768, 768, 24, RenderTextureFormat.ARGB32);
+                rt.name = "Menu_PortraitRT";
+                rt.antiAliasing = 4;
+                AssetDatabase.CreateAsset(rt, rtPath);
+                AssetDatabase.SaveAssets();
+            }
+
+            // 3D stage isolated at (0, 0, 20)
+            GameObject stageRoot = new GameObject("Menu_ProtagonistPortrait");
+            stageRoot.transform.position = new Vector3(0f, 0f, 20f);
+
+            GameObject model = (GameObject)PrefabUtility.InstantiatePrefab(modelPrefab, stageRoot.transform);
+            model.name = "Protagonista_MenuModel";
+            model.transform.localPosition = Vector3.zero;
+            model.transform.localRotation = Quaternion.Euler(0f, 180f, 0f); // facing camera at -Z looking +Z
+
+            // Normalize height to ~1.65m and compute head/neck framing from real bounds
+            var rends = model.GetComponentsInChildren<Renderer>(true);
+            Bounds b = new Bounds(stageRoot.transform.position, Vector3.one);
+            if (rends.Length > 0)
+            {
+                b = rends[0].bounds;
+                for (int i = 1; i < rends.Length; i++) b.Encapsulate(rends[i].bounds);
+                float h = b.size.y;
+                if (h > 0.01f)
+                {
+                    float scale = 1.65f / h;
+                    model.transform.localScale *= scale;
+                    // Recompute bounds after scaling
+                    b = rends[0].bounds;
+                    for (int i = 1; i < rends.Length; i++) b.Encapsulate(rends[i].bounds);
+                }
+                // Ground feet at stage Y=0
+                model.transform.position += new Vector3(stageRoot.transform.position.x - b.center.x, stageRoot.transform.position.y - b.min.y, stageRoot.transform.position.z - b.center.z);
+                b = rends[0].bounds;
+                for (int i = 1; i < rends.Length; i++) b.Encapsulate(rends[i].bounds);
+            }
+
+            // Head-to-neck center (~85% of total height)
+            float headNeckY = b.min.y + b.size.y * 0.855f;
+            Vector3 lookTarget = new Vector3(b.center.x, headNeckY, b.center.z);
+
+            GameObject camGo = new GameObject("PortraitCamera");
+            camGo.transform.SetParent(stageRoot.transform, false);
+            camGo.transform.position = lookTarget + new Vector3(0f, 0.01f, -0.78f);
+            camGo.transform.LookAt(lookTarget);
+
+            var cam = camGo.AddComponent<Camera>();
+            cam.clearFlags = CameraClearFlags.SolidColor;
+            cam.backgroundColor = new Color(0f, 0f, 0f, 0f);
+            cam.fieldOfView = 30f;
+            cam.nearClipPlane = 0.05f;
+            cam.farClipPlane = 10f;
+            cam.targetTexture = rt;
+            cam.depth = -2f;
+
+            // Moody front key light + cool rim light
+            GameObject keyLightGo = new GameObject("PortraitKeyLight");
+            keyLightGo.transform.SetParent(stageRoot.transform, false);
+            keyLightGo.transform.position = lookTarget + new Vector3(-0.6f, 0.45f, -1.1f);
+            keyLightGo.transform.LookAt(lookTarget);
+            var keyLight = keyLightGo.AddComponent<Light>();
+            keyLight.type = LightType.Spot;
+            keyLight.range = 6f;
+            keyLight.spotAngle = 60f;
+            keyLight.intensity = 6.5f;
+            keyLight.color = new Color(0.92f, 0.90f, 0.88f, 1f);
+
+            GameObject rimLightGo = new GameObject("PortraitRimLight");
+            rimLightGo.transform.SetParent(stageRoot.transform, false);
+            rimLightGo.transform.position = lookTarget + new Vector3(0.8f, 0.35f, 0.85f);
+            rimLightGo.transform.LookAt(lookTarget);
+            var rimLight = rimLightGo.AddComponent<Light>();
+            rimLight.type = LightType.Spot;
+            rimLight.range = 6f;
+            rimLight.spotAngle = 65f;
+            rimLight.intensity = 5.0f;
+            rimLight.color = new Color(0.68f, 0.76f, 0.95f, 1f);
+
+            // Display RawImage on the right side of Menu_Canvas
+            GameObject uiGo = new GameObject("ProtagonistPortrait_UI");
+            uiGo.transform.SetParent(canvasTransform, false);
+            var rawImg = uiGo.AddComponent<RawImage>();
+            rawImg.texture = rt;
+            rawImg.color = Color.white;
+            rawImg.raycastTarget = false;
+
+            var uiRt = uiGo.GetComponent<RectTransform>();
+            uiRt.anchorMin = new Vector2(1f, 0.5f);
+            uiRt.anchorMax = new Vector2(1f, 0.5f);
+            uiRt.pivot = new Vector2(1f, 0.5f);
+            uiRt.anchoredPosition = new Vector2(-70f, -20f);
+            uiRt.sizeDelta = new Vector2(820f, 820f);
         }
     }
 }

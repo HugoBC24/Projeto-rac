@@ -12,9 +12,9 @@ namespace ProjectRac.Puzzle
         [Header("Target Solution (Fixed)")]
         [SerializeField] private GeometricShape3D[] targetSolution =
         {
-            GeometricShape3D.Pyramid,  // Statue I (Left):   Triangle + Triangle
+            GeometricShape3D.Prism,    // Statue I (Left):   Square + Triangle
             GeometricShape3D.Cylinder, // Statue II (Center): Square + Circle
-            GeometricShape3D.Prism     // Statue III (Right): Square + Triangle
+            GeometricShape3D.Cone      // Statue III (Right): Circle + Triangle
         };
 
         [Header("Reward")]
@@ -86,10 +86,10 @@ namespace ProjectRac.Puzzle
                 return;
             }
 
-            // Deterministic non-solved fallback from the exact same invariant pool {T, T, T, Q, Q, C}
-            // Cube (Q+Q), Cone (C+T), Pyramid (T+T)
-            statues[0].Initialize(this, ShapeComponent2D.Square, ShapeComponent2D.Square);
-            statues[1].Initialize(this, ShapeComponent2D.Circle, ShapeComponent2D.Triangle);
+            // Deterministic non-solved fallback from the exact same invariant pool {T, T, Q, Q, C, C}
+            // Sphere (C+C), Cube (Q+Q), Pyramid (T+T)
+            statues[0].Initialize(this, ShapeComponent2D.Circle, ShapeComponent2D.Circle);
+            statues[1].Initialize(this, ShapeComponent2D.Square, ShapeComponent2D.Square);
             statues[2].Initialize(this, ShapeComponent2D.Triangle, ShapeComponent2D.Triangle);
         }
 

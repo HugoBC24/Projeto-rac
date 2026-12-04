@@ -163,10 +163,14 @@ MonoBehaviour:
   relentlessChase: 0
   alwaysFacePlayer: 1
   disableRetreat: 1
+  advanceWhileAttacking: 1
+  advanceStopDistance: 6.5
+  advanceAttackSpeed: 2.6
   detectionRadius: 20
   loseTargetRadius: 28
-  attackRange: 15
-  attackExitRange: 18
+  lostSightReturnToPatrolTime: 6
+  attackRange: 11.5
+  attackExitRange: 14
   retreatRange: 5.5
   retreatSafeRange: 8
   patrolRadius: 10

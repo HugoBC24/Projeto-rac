@@ -17,6 +17,9 @@ namespace ProjectRac.Enemy
         [SerializeField] private bool relentlessChase = false;
         [SerializeField] private bool alwaysFacePlayer = false;
         [SerializeField] private bool disableRetreat = false;
+        [SerializeField] private bool advanceWhileAttacking = false;
+        [SerializeField] private float advanceStopDistance = 6.5f;
+        [SerializeField] private float advanceAttackSpeed = 2.6f;
         [SerializeField] private float detectionRadius = 20f;
         [SerializeField] private float loseTargetRadius = 28f;
         [SerializeField] private float lostSightReturnToPatrolTime = 6.0f;
@@ -300,7 +303,24 @@ namespace ProjectRac.Enemy
                 if (!disableRetreat && dist < retreatRange) { TransitionToState(RangedAIState.Retreat); return; }
             }
 
-            if (_agent.isOnNavMesh) _agent.isStopped = true;
+            if (_agent.isOnNavMesh)
+            {
+                if (advanceWhileAttacking && dist > advanceStopDistance && targetPlayer != null)
+                {
+                    _agent.isStopped = false;
+                    _agent.speed = advanceAttackSpeed;
+                    _agent.stoppingDistance = Mathf.Max(0.8f, advanceStopDistance - 0.5f);
+                    if (Time.time >= _nextRepathTime)
+                    {
+                        _nextRepathTime = Time.time + repathInterval;
+                        _agent.SetDestination(targetPlayer.position);
+                    }
+                }
+                else
+                {
+                    _agent.isStopped = true;
+                }
+            }
             RotateTowardPlayer(10f);
             if (!_isFiring && _hasLineOfSight && Time.time >= _lastFireTime + fireCooldown)
                 StartCoroutine(PerformRangedAttackRoutine());
@@ -412,7 +432,13 @@ namespace ProjectRac.Enemy
             _nextRepathTime = 0f;
             if (_agent == null || !_agent.isOnNavMesh) return;
 
-            if (currentState == RangedAIState.Idle || currentState == RangedAIState.Attack) _agent.isStopped = true;
+            if (currentState == RangedAIState.Idle || (currentState == RangedAIState.Attack && !advanceWhileAttacking)) _agent.isStopped = true;
+            else if (currentState == RangedAIState.Attack && advanceWhileAttacking)
+            {
+                _agent.speed = advanceAttackSpeed;
+                _agent.stoppingDistance = Mathf.Max(0.8f, advanceStopDistance - 0.5f);
+                _agent.isStopped = false;
+            }
             else if (currentState == RangedAIState.Patrol)
             {
                 _stuckTimer = 0f;

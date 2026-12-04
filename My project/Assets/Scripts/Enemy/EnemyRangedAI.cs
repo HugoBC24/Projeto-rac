@@ -37,9 +37,15 @@ namespace ProjectRac.Enemy
 
         [Header("Ranged Attack")]
         [SerializeField] private float projectileDamage = 15f;
-        [SerializeField] private float projectileSpeed = 24f;
+        [SerializeField] private float projectileSpeed = 20f;
         [SerializeField] private float attackWindup = 0.45f;
+        [SerializeField, Range(0.1f, 0.85f)] private float attackReleaseNormalized = 0.38f;
+        [SerializeField] private bool syncWindupToCycle = true;
         [SerializeField] private float fireCooldown = 1.6f;
+
+        [Header("Attack Audio")]
+        [SerializeField] private AudioClip shootSound;
+        [Range(0f, 1f)] [SerializeField] private float shootVolume = 0.85f;
 
         [Header("References")]
         [SerializeField] private Transform targetPlayer;
@@ -54,10 +60,12 @@ namespace ProjectRac.Enemy
         public bool IsPatrolWaiting => _isPatrolWaiting;
         public float AttackCycleDuration => Mathf.Max(0.35f, fireCooldown);
         public Transform FirePoint => _firePoint;
+        public AudioClip ShootSound => shootSound;
         public event Action OnAttackStarted;
 
         private NavMeshAgent _agent;
         private EnemyHealth _health;
+        private AudioSource _attackAudioSource;
         private Transform _firePoint;
         private Renderer _muzzleRenderer;
         private MaterialPropertyBlock _muzzleBlock;
@@ -303,7 +311,9 @@ namespace ProjectRac.Enemy
             OnAttackStarted?.Invoke();
 
             float cycle = AttackCycleDuration;
-            float windup = Mathf.Clamp(attackWindup, 0.1f, cycle * 0.75f);
+            float windup = syncWindupToCycle
+                ? Mathf.Clamp(cycle * attackReleaseNormalized, 0.12f, cycle * 0.80f)
+                : Mathf.Clamp(attackWindup, 0.1f, cycle * 0.75f);
             float recovery = Mathf.Max(0f, cycle - windup);
 
             EnemyRangedVisuals.SetMuzzleColor(_muzzleRenderer, _muzzleBlock, EnemyRangedVisuals.ChargingMuzzleColor);
@@ -325,6 +335,8 @@ namespace ProjectRac.Enemy
             if (projectilePool == null) projectilePool = FindAnyObjectByType<EnemyProjectilePool>();
             if (projectilePool == null) return;
 
+            PlayShootSound();
+
             Vector3 aimPos = targetPlayer.position + Vector3.up * 1.15f;
             if (multiFirePoints != null && multiFirePoints.Length > 0)
             {
@@ -343,6 +355,26 @@ namespace ProjectRac.Enemy
             Vector3 dir = (aimPos - origin).normalized;
             if (dir == Vector3.zero) dir = transform.forward;
             projectilePool.SpawnProjectile(origin, dir, projectileDamage, projectileSpeed, transform);
+        }
+
+        private void PlayShootSound()
+        {
+            if (shootSound == null) return;
+            if (_attackAudioSource == null)
+            {
+                _attackAudioSource = GetComponent<AudioSource>();
+                if (_attackAudioSource == null)
+                {
+                    _attackAudioSource = gameObject.AddComponent<AudioSource>();
+                    _attackAudioSource.spatialBlend = 1f;
+                    _attackAudioSource.rolloffMode = AudioRolloffMode.Linear;
+                    _attackAudioSource.minDistance = 2.5f;
+                    _attackAudioSource.maxDistance = 26f;
+                    _attackAudioSource.playOnAwake = false;
+                }
+            }
+            _attackAudioSource.pitch = UnityEngine.Random.Range(0.94f, 1.07f);
+            _attackAudioSource.PlayOneShot(shootSound, shootVolume);
         }
 
         private void RotateTowardPlayer(float speed)

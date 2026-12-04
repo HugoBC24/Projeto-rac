@@ -4,12 +4,19 @@ using ProjectRac.Player;
 
 namespace ProjectRac.Enemy
 {
+    /// <summary>
+    /// Deterministic, constant-speed enemy projectile. Uses kinematic step movement + swept Raycast
+    /// so sibling projectiles (e.g., dual Boss knives) never collide with each other or suffer
+    /// PhysX drag/impulse spikes when the player moves or stands still.
+    /// </summary>
     [RequireComponent(typeof(Rigidbody))]
     [RequireComponent(typeof(Collider))]
     public class EnemyProjectile : MonoBehaviour
     {
-        [Header("Lifetime")]
+        [Header("Lifetime & Collision")]
         [SerializeField] private float maxLifetime = 4.0f;
+        [SerializeField] private float hitSweepRadius = 0.14f;
+        [SerializeField] private LayerMask hitMask = ~0;
 
         private Rigidbody _rigidbody;
         private Collider _collider;
@@ -19,31 +26,49 @@ namespace ProjectRac.Enemy
         private float _damage = 15f;
         private float _spawnTime;
         private bool _isFlying;
-        private Vector3 _currentVelocity;
+        private Vector3 _launchVelocity;
+        private Vector3 _launchDirection;
+
+        public Vector3 CurrentVelocity => _launchVelocity;
 
         private void Awake()
         {
             _rigidbody = GetComponent<Rigidbody>();
             _collider = GetComponent<Collider>();
             _trailRenderer = GetComponent<TrailRenderer>();
-            _rigidbody.collisionDetectionMode = CollisionDetectionMode.ContinuousDynamic;
+
+            // Kinematic trigger prevents PhysX knife-on-knife impulses or random speed changes.
+            _rigidbody.isKinematic = true;
             _rigidbody.useGravity = false;
             _rigidbody.interpolation = RigidbodyInterpolation.Interpolate;
-        }
-
-        private void FixedUpdate()
-        {
-            if (_isFlying)
-            {
-                _currentVelocity = _rigidbody.linearVelocity;
-            }
+            if (_collider != null) _collider.isTrigger = true;
         }
 
         private void Update()
         {
-            if (_isFlying && Time.time >= _spawnTime + maxLifetime)
+            if (!_isFlying) return;
+
+            if (Time.time >= _spawnTime + maxLifetime)
             {
                 Recycle();
+                return;
+            }
+
+            Vector3 prevPos = transform.position;
+            Vector3 step = _launchVelocity * Time.deltaTime;
+            float dist = step.magnitude;
+
+            if (dist > 0.0001f)
+            {
+                if (Physics.SphereCast(prevPos, hitSweepRadius, _launchDirection, out RaycastHit hit, dist, hitMask, QueryTriggerInteraction.Ignore))
+                {
+                    if (!ShouldIgnoreCollider(hit.collider))
+                    {
+                        HandleImpact(hit.collider, hit.point);
+                        return;
+                    }
+                }
+                transform.position = prevPos + step;
             }
         }
 
@@ -63,66 +88,45 @@ namespace ProjectRac.Enemy
             _owner = owner;
             _damage = damage;
 
-            Vector3 dirNormalized = direction.sqrMagnitude > 0.0001f ? direction.normalized : Vector3.forward;
-            Quaternion lookRot = Quaternion.LookRotation(dirNormalized);
+            _rigidbody.isKinematic = true;
+            _rigidbody.useGravity = false;
+            if (_collider != null) _collider.isTrigger = true;
+
+            _launchDirection = direction.sqrMagnitude > 0.0001f ? direction.normalized : Vector3.forward;
+            _launchVelocity = _launchDirection * Mathf.Max(0.5f, speed);
+
+            Quaternion lookRot = Quaternion.LookRotation(_launchDirection);
             transform.SetPositionAndRotation(origin, lookRot);
 
             gameObject.SetActive(true);
-
-            // PhysX ignores IgnoreCollision calls on inactive colliders (KI-05).
-            if (_owner != null && _collider != null)
-            {
-                var ownerColliders = _owner.GetComponentsInChildren<Collider>();
-                for (int i = 0; i < ownerColliders.Length; i++)
-                {
-                    var ownerCol = ownerColliders[i];
-                    if (ownerCol != null && ownerCol != _collider && ownerCol.enabled && ownerCol.gameObject.activeInHierarchy)
-                    {
-                        Physics.IgnoreCollision(_collider, ownerCol, true);
-                    }
-                }
-            }
-
-            _rigidbody.position = origin;
-            _rigidbody.rotation = lookRot;
-            _rigidbody.angularVelocity = Vector3.zero;
             _trailRenderer?.Clear();
 
-            Vector3 velocity = dirNormalized * speed;
-            _rigidbody.linearVelocity = velocity;
-            _currentVelocity = velocity;
             _spawnTime = Time.time;
             _isFlying = true;
         }
 
-        private void OnCollisionEnter(Collision collision)
+        private void OnTriggerEnter(Collider other)
         {
-            if (!_isFlying) return;
+            if (!_isFlying || other == null || other.isTrigger) return;
+            if (ShouldIgnoreCollider(other)) return;
+            HandleImpact(other, transform.position);
+        }
 
-            if (collision.gameObject.GetComponent<EnemyProjectile>() != null)
-            {
-                return;
-            }
+        private bool ShouldIgnoreCollider(Collider col)
+        {
+            if (col == null) return true;
+            if (col.GetComponentInParent<EnemyProjectile>() != null) return true;
+            if (_owner != null && (col.transform == _owner || col.transform.IsChildOf(_owner))) return true;
+            if (col.GetComponentInParent<EnemyHealth>() != null) return true;
+            return false;
+        }
 
-            // Ignore shooter and fellow enemies so ranged units do not friendly-fire.
-            if (_owner != null && (collision.transform == _owner || collision.transform.IsChildOf(_owner)))
-            {
-                return;
-            }
-
-            if (collision.collider.GetComponentInParent<EnemyHealth>() != null)
-            {
-                return;
-            }
-
-            Vector3 hitPoint = collision.contactCount > 0 ? collision.contacts[0].point : transform.position;
-            Vector3 hitDir = _currentVelocity.sqrMagnitude > 0.0001f ? _currentVelocity.normalized : transform.forward;
-
-            // Only damage the player; walls, doors, and props stop the projectile without toggling interactables.
-            var playerHealth = collision.collider.GetComponentInParent<PlayerHealth>();
+        private void HandleImpact(Collider col, Vector3 hitPoint)
+        {
+            var playerHealth = col.GetComponentInParent<PlayerHealth>();
             if (playerHealth != null)
             {
-                playerHealth.TakeDamage(_damage, hitPoint, hitDir);
+                playerHealth.TakeDamage(_damage, hitPoint, _launchDirection);
             }
 
             Recycle();
@@ -133,8 +137,7 @@ namespace ProjectRac.Enemy
             if (!_isFlying) return;
 
             _isFlying = false;
-            _rigidbody.linearVelocity = Vector3.zero;
-            _rigidbody.angularVelocity = Vector3.zero;
+            _launchVelocity = Vector3.zero;
             gameObject.SetActive(false);
 
             if (_pool != null)

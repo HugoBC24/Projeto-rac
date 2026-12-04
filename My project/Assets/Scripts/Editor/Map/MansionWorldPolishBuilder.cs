@@ -23,7 +23,8 @@ namespace ProjectRac.Editor.Map
     public static class MansionWorldPolishBuilder
     {
         private const string GameScenePath = "Assets/Scenes/Game.unity";
-        private const string CardboardFbxPath = "Assets/Models/Props/CardboardBox.fbx";
+        private const string CardboardBoxAPath = "Assets/Models/Props/CardboardBox_A.fbx";
+        private const string CardboardBoxBPath = "Assets/Models/Props/CardboardBox_B.fbx";
         private const string CrescentMoonMeshPath = "Assets/Models/Props/CrescentMoon.asset";
         private const string MoonMatPath = "Assets/Materials/Props/Moon_Silver.mat";
         private const string HealBottleMatPath = "Assets/Materials/Props/HealVial_Green.mat";
@@ -36,6 +37,8 @@ namespace ProjectRac.Editor.Map
         private const string MordomoStepPath = "Assets/Audios/SFX/sfx_mordomo_step.wav";
         private const string BonecaStepPath = "Assets/Audios/SFX/sfx_boneca_step.wav";
         private const string HealClipPath = "Assets/Audios/SFX/sfx_heal_pickup.wav";
+        private const string BossKnifeClipPath = "Assets/Audios/SFX/sfx_boss_knife_throw.wav";
+        private const string MordomoShootClipPath = "Assets/Audios/SFX/sfx_mordomo_shoot.wav";
 
         [MenuItem("Tools/Apply Mansion World Polish (Audio, Heals, Boxes, Moon)")]
         public static void ApplyAll()
@@ -98,20 +101,45 @@ namespace ProjectRac.Editor.Map
         {
             AudioClip mordomoClip = AssetDatabase.LoadAssetAtPath<AudioClip>(MordomoStepPath);
             AudioClip bonecaClip = AssetDatabase.LoadAssetAtPath<AudioClip>(BonecaStepPath);
+            AudioClip mordomoShoot = AssetDatabase.LoadAssetAtPath<AudioClip>(MordomoShootClipPath);
+            AudioClip bossKnife = AssetDatabase.LoadAssetAtPath<AudioClip>(BossKnifeClipPath);
 
-            WirePrefabFootstep("Assets/Prefabs/Enemies/Mordomo_RangedEnemy.prefab", mordomoClip, 0.66f, 0.34f, 0.85f, new Vector2(0.86f, 0.96f));
-            WirePrefabFootstep("Assets/Prefabs/Enemies/Boneca_MeleeEnemy.prefab", bonecaClip, 0.40f, 0.22f, 0.78f, new Vector2(0.98f, 1.14f));
+            WirePrefabFootstep("Assets/Prefabs/Enemies/Mordomo_RangedEnemy.prefab", mordomoClip, 0.66f, 0.34f, 0.85f, new Vector2(0.86f, 0.96f), mordomoShoot, -1f, 0.36f);
+            WirePrefabFootstep("Assets/Prefabs/Enemies/Boneca_MeleeEnemy.prefab", bonecaClip, 0.40f, 0.22f, 0.78f, new Vector2(0.98f, 1.14f), null, -1f, 0.38f);
+            WirePrefabAttackOnly("Assets/Prefabs/Enemies/Boss_Cuidadora.prefab", bossKnife, 15.5f, 0.42f);
         }
 
-        private static void WirePrefabFootstep(string prefabPath, AudioClip clip, float interval, float minInt, float vol, Vector2 pitch)
+        private static void WirePrefabFootstep(string prefabPath, AudioClip clip, float interval, float minInt, float vol, Vector2 pitch, AudioClip shootClip, float speedOverride, float releaseNorm)
         {
-            if (clip == null || AssetDatabase.LoadAssetAtPath<GameObject>(prefabPath) == null) return;
+            if (AssetDatabase.LoadAssetAtPath<GameObject>(prefabPath) == null) return;
             GameObject root = PrefabUtility.LoadPrefabContents(prefabPath);
             if (root == null) return;
             try
             {
-                var foot = root.GetComponent<EnemyFootstepAudio>() ?? root.AddComponent<EnemyFootstepAudio>();
-                SetFootstepSerialized(foot, clip, interval, minInt, vol, pitch);
+                if (clip != null)
+                {
+                    var foot = root.GetComponent<EnemyFootstepAudio>() ?? root.AddComponent<EnemyFootstepAudio>();
+                    SetFootstepSerialized(foot, clip, interval, minInt, vol, pitch);
+                }
+                var ranged = root.GetComponent<EnemyRangedAI>();
+                if (ranged != null) SetRangedAttackSerialized(ranged, shootClip, speedOverride, releaseNorm);
+                PrefabUtility.SaveAsPrefabAsset(root, prefabPath);
+            }
+            finally
+            {
+                PrefabUtility.UnloadPrefabContents(root);
+            }
+        }
+
+        private static void WirePrefabAttackOnly(string prefabPath, AudioClip shootClip, float speedOverride, float releaseNorm)
+        {
+            if (AssetDatabase.LoadAssetAtPath<GameObject>(prefabPath) == null) return;
+            GameObject root = PrefabUtility.LoadPrefabContents(prefabPath);
+            if (root == null) return;
+            try
+            {
+                var ranged = root.GetComponent<EnemyRangedAI>();
+                if (ranged != null) SetRangedAttackSerialized(ranged, shootClip, speedOverride, releaseNorm);
                 PrefabUtility.SaveAsPrefabAsset(root, prefabPath);
             }
             finally
@@ -124,15 +152,24 @@ namespace ProjectRac.Editor.Map
         {
             AudioClip mordomoClip = AssetDatabase.LoadAssetAtPath<AudioClip>(MordomoStepPath);
             AudioClip bonecaClip = AssetDatabase.LoadAssetAtPath<AudioClip>(BonecaStepPath);
+            AudioClip mordomoShoot = AssetDatabase.LoadAssetAtPath<AudioClip>(MordomoShootClipPath);
+            AudioClip bossKnife = AssetDatabase.LoadAssetAtPath<AudioClip>(BossKnifeClipPath);
 
             foreach (var ranged in Object.FindObjectsByType<EnemyRangedAI>(FindObjectsInactive.Include))
             {
                 if (ranged == null) continue;
                 string n = ranged.gameObject.name.ToLowerInvariant();
-                if (n.Contains("boss") || n.Contains("cuidadora")) continue; // Boss floats / has own audio
+                if (n.Contains("boss") || n.Contains("cuidadora"))
+                {
+                    SetRangedAttackSerialized(ranged, bossKnife, 15.5f, 0.42f);
+                    EditorUtility.SetDirty(ranged);
+                    continue;
+                }
                 var foot = ranged.GetComponent<EnemyFootstepAudio>() ?? ranged.gameObject.AddComponent<EnemyFootstepAudio>();
                 SetFootstepSerialized(foot, mordomoClip, 0.66f, 0.34f, 0.85f, new Vector2(0.86f, 0.96f));
+                SetRangedAttackSerialized(ranged, mordomoShoot, -1f, 0.36f);
                 EditorUtility.SetDirty(foot);
+                EditorUtility.SetDirty(ranged);
             }
 
             foreach (var melee in Object.FindObjectsByType<EnemyMeleeAI>(FindObjectsInactive.Include))
@@ -142,6 +179,18 @@ namespace ProjectRac.Editor.Map
                 SetFootstepSerialized(foot, bonecaClip, 0.40f, 0.22f, 0.78f, new Vector2(0.98f, 1.14f));
                 EditorUtility.SetDirty(foot);
             }
+        }
+
+        private static void SetRangedAttackSerialized(EnemyRangedAI ranged, AudioClip shootClip, float speedOverride, float releaseNorm)
+        {
+            var so = new SerializedObject(ranged);
+            if (shootClip != null) so.FindProperty("shootSound").objectReferenceValue = shootClip;
+            if (speedOverride > 0f) so.FindProperty("projectileSpeed").floatValue = speedOverride;
+            var relProp = so.FindProperty("attackReleaseNormalized");
+            if (relProp != null) relProp.floatValue = releaseNorm;
+            var syncProp = so.FindProperty("syncWindupToCycle");
+            if (syncProp != null) syncProp.boolValue = true;
+            so.ApplyModifiedPropertiesWithoutUndo();
         }
 
         private static void SetFootstepSerialized(EnemyFootstepAudio foot, AudioClip clip, float interval, float minInt, float vol, Vector2 pitch)
@@ -239,66 +288,69 @@ namespace ProjectRac.Editor.Map
 
         private static void ScatterStaticCardboardBoxes()
         {
-            GameObject fbx = AssetDatabase.LoadAssetAtPath<GameObject>(CardboardFbxPath);
-            if (fbx == null)
+            GameObject fbxA = AssetDatabase.LoadAssetAtPath<GameObject>(CardboardBoxAPath);
+            GameObject fbxB = AssetDatabase.LoadAssetAtPath<GameObject>(CardboardBoxBPath);
+            if (fbxA == null && fbxB == null)
             {
-                Debug.LogWarning($"[MansionWorldPolishBuilder] CardboardBox.fbx não encontrado em {CardboardFbxPath}.");
+                Debug.LogWarning("[MansionWorldPolishBuilder] CardboardBox_A/B.fbx não encontrados.");
                 return;
             }
+            if (fbxA == null) fbxA = fbxB;
+            if (fbxB == null) fbxB = fbxA;
 
             GameObject oldRoot = GameObject.Find("Mansion_CardboardBoxes");
             if (oldRoot != null) Object.DestroyImmediate(oldRoot);
 
             GameObject root = new GameObject("Mansion_CardboardBoxes");
 
-            // Compute FBX mesh bounds so every box rests flush on the floor (y = floorY)
-            Bounds modelBounds = ComputePrefabBounds(fbx);
-            float baseScale = modelBounds.size.y > 0.01f ? (0.58f / modelBounds.size.y) : 1f;
+            Bounds boundsA = ComputePrefabBounds(fbxA);
+            Bounds boundsB = ComputePrefabBounds(fbxB);
+            float scaleA = boundsA.size.y > 0.01f ? (0.56f / boundsA.size.y) : 1f;
+            float scaleB = boundsB.size.y > 0.01f ? (0.48f / boundsB.size.y) : 1f;
 
-            // Safe corner placements across 1st floor (y=0), 2nd floor (y=3.85), and Attic (y=7.70)
-            var placements = new (Vector3 pos, float yaw, float scaleMult)[]
+            // Safe corner placements across 1st floor (y=0) and 2nd floor (y=3.85) ONLY.
+            // Explicitly excludes the Attic (y>=7) and the 2nd-floor area under the attic hatch entrance!
+            var placements = new (Vector3 pos, float yaw, float scaleMult, bool useB)[]
             {
                 // 1st Floor - Lavanderia corners
-                (new Vector3(-6.15f, 0.0f, 15.10f), 12f, 1.00f),
-                (new Vector3(-5.45f, 0.0f, 15.18f), -18f, 0.85f),
-                (new Vector3(-6.10f, 0.58f, 15.12f), 26f, 0.80f), // stacked on first box
-                (new Vector3(4.65f, 0.0f, 15.05f), -8f, 1.05f),
+                (new Vector3(-6.15f, 0.0f, 15.10f), 12f, 1.00f, false),
+                (new Vector3(-5.42f, 0.0f, 15.15f), -18f, 0.92f, true),
+                (new Vector3(-6.10f, 0.56f, 15.12f), 26f, 0.85f, true),
+                (new Vector3(4.65f, 0.0f, 15.05f), -8f, 1.04f, false),
 
                 // 1st Floor - Cozinha corner
-                (new Vector3(-12.20f, 0.0f, 14.90f), 14f, 0.95f),
-                (new Vector3(-11.45f, 0.0f, 15.05f), -22f, 0.82f),
+                (new Vector3(-12.20f, 0.0f, 14.90f), 14f, 0.96f, false),
+                (new Vector3(-11.45f, 0.0f, 15.05f), -22f, 0.95f, true),
 
-                // 1st Floor - Hall / Sala de Estar corners
-                (new Vector3(4.45f, 0.0f, -14.80f), 6f, 0.92f),
-                (new Vector3(-19.80f, 0.0f, -13.90f), 25f, 1.00f),
+                // 1st Floor - Hall / Sala de Estar / Sala de Jantar corners
+                (new Vector3(4.45f, 0.0f, -14.80f), 6f, 0.92f, true),
+                (new Vector3(-19.80f, 0.0f, -13.90f), 25f, 1.00f, false),
+                (new Vector3(-19.10f, 0.0f, -13.85f), -14f, 0.90f, true),
+                (new Vector3(17.60f, 0.0f, 14.60f), 18f, 0.95f, false),
 
-                // 2nd Floor - Corridor & Maid Room corners
-                (new Vector3(4.45f, 3.85f, -14.70f), -12f, 0.90f),
-                (new Vector3(-11.60f, 3.85f, 14.95f), 18f, 0.95f),
-                (new Vector3(-11.55f, 4.40f, 14.95f), -15f, 0.78f), // small stack
-
-                // 3rd Floor - Attic storage corners (away from hatch & clock)
-                (new Vector3(-6.35f, 7.70f, -13.60f), 15f, 1.05f),
-                (new Vector3(-6.30f, 8.31f, -13.58f), -10f, 0.82f), // stacked
-                (new Vector3(4.25f, 7.70f, -13.40f), -20f, 0.96f),
+                // 2nd Floor - Maid Room & North/East corners (well away from south attic hatch entrance!)
+                (new Vector3(-11.60f, 3.85f, 14.95f), 18f, 0.96f, false),
+                (new Vector3(-11.55f, 4.39f, 14.95f), -15f, 0.88f, true),
+                (new Vector3(11.40f, 3.85f, 14.60f), -24f, 0.95f, true),
+                (new Vector3(11.95f, 3.85f, 14.55f), 11f, 0.90f, false),
             };
 
             for (int i = 0; i < placements.Length; i++)
             {
                 var p = placements[i];
-                GameObject box = (GameObject)PrefabUtility.InstantiatePrefab(fbx, root.transform);
-                box.name = $"CaixaPapelao_{i + 1:00}";
-                float s = baseScale * p.scaleMult;
-                box.transform.localScale = Vector3.one * s;
+                GameObject src = p.useB ? fbxB : fbxA;
+                float baseS = p.useB ? scaleB : scaleA;
+
+                GameObject box = (GameObject)PrefabUtility.InstantiatePrefab(src, root.transform);
+                box.name = $"CaixaPapelao_{(p.useB ? "B" : "A")}_{i + 1:00}";
+                box.transform.localScale = Vector3.one * (baseS * p.scaleMult);
                 box.transform.rotation = Quaternion.Euler(0f, p.yaw, 0f);
 
-                // Ground flush using actual world bounds after scale
                 box.transform.position = p.pos;
                 Bounds wb = ComputeInstanceBounds(box);
                 float liftY = p.pos.y - wb.min.y;
                 box.transform.position = new Vector3(p.pos.x, p.pos.y + liftY, p.pos.z);
 
-                // Ensure static non-pushable collider only (NO Rigidbody, NO AmnesiaPushableFurniture)
                 foreach (var rb in box.GetComponentsInChildren<Rigidbody>(true)) Object.DestroyImmediate(rb);
                 foreach (var col in box.GetComponentsInChildren<Collider>(true)) Object.DestroyImmediate(col);
 

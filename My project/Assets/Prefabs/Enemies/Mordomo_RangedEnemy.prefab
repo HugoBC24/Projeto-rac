@@ -168,7 +168,11 @@ MonoBehaviour:
   projectileDamage: 15
   projectileSpeed: 24
   attackWindup: 0.45
+  attackReleaseNormalized: 0.36
+  syncWindupToCycle: 1
   fireCooldown: 1.6
+  shootSound: {fileID: 8300000, guid: 0353cd7f3f150ff4489f5fad6632267c, type: 3}
+  shootVolume: 0.85
   targetPlayer: {fileID: 0}
   projectilePool: {fileID: 0}
   customEnemyPrefab: {fileID: 0}

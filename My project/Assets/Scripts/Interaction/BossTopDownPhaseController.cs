@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.AI;
 using UnityEngine.InputSystem;
+using UnityEngine.Rendering.Universal;
 using ProjectRac.Enemy;
 using ProjectRac.Player;
 using ProjectRac.UI;
@@ -58,6 +59,7 @@ namespace ProjectRac.Interaction
         [SerializeField] private BossOrbPool orbPool;
         [SerializeField] private List<Renderer> atticCeilingRenderers = new List<Renderer>();
 
+        public static bool IsAnyPhaseActive { get; private set; }
         public bool TriggeredFirstPhase { get; private set; }
         public bool TriggeredSecondPhase { get; private set; }
         public bool IsPhaseActive { get; private set; }
@@ -96,6 +98,7 @@ namespace ProjectRac.Interaction
         private void OnDisable()
         {
             if (bossHealth != null) bossHealth.OnHealthChanged -= HandleBossHealthChanged;
+            if (IsPhaseActive) IsAnyPhaseActive = false;
             RestoreSavedFog();
         }
 
@@ -246,6 +249,7 @@ namespace ProjectRac.Interaction
         private IEnumerator TopDownPhaseRoutine(float duration, float speedMult)
         {
             IsPhaseActive = true;
+            IsAnyPhaseActive = true;
             CaptureOriginalFog();
 
             bossHealth.SetInvulnerable(true);
@@ -321,6 +325,7 @@ namespace ProjectRac.Interaction
                 bossAI.StartRelentlessChase(_playerTransform);
             }
             IsPhaseActive = false;
+            IsAnyPhaseActive = false;
         }
 
         private IEnumerator MoveBossToCenterRoutine()
@@ -432,6 +437,8 @@ namespace ProjectRac.Interaction
             _topDownCamera.clearFlags = CameraClearFlags.SolidColor;
             _topDownCamera.backgroundColor = new Color(0.03f, 0.02f, 0.04f, 1f);
             _topDownCamera.depth = 5f;
+            var urpCamData = _topDownCamera.GetUniversalAdditionalCameraData();
+            if (urpCamData != null) urpCamData.renderPostProcessing = true;
             _topDownCamera.enabled = false;
         }
 

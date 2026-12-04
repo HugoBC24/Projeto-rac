@@ -171,6 +171,7 @@ MonoBehaviour:
   retreatSafeRange: 8
   patrolRadius: 10
   patrolWaitTime: 2.2
+  patrolWaitMaxTime: 5.5
   perceptionInterval: 0.15
   losObstructionLayers:
     serializedVersion: 2
@@ -180,9 +181,13 @@ MonoBehaviour:
   retreatSpeed: 3.8
   repathInterval: 0.25
   projectileDamage: 15
-  projectileSpeed: 24
+  projectileSpeed: 15.5
   attackWindup: 0.45
+  attackReleaseNormalized: 0.42
+  syncWindupToCycle: 1
   fireCooldown: 1.6
+  shootSound: {fileID: 8300000, guid: a72cbc2837615c247b7fb30fc0e5fec3, type: 3}
+  shootVolume: 0.85
   targetPlayer: {fileID: 0}
   projectilePool: {fileID: 5468468906329282341}
   customEnemyPrefab: {fileID: 0}

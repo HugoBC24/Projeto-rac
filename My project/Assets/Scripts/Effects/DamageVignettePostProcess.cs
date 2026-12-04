@@ -18,6 +18,10 @@ namespace ProjectRac.Effects
         [Range(0.01f, 1f)] [SerializeField] private float vignetteSmoothness = 0.42f;
         [SerializeField] private Color vignetteColor = new Color(0.32f, 0.02f, 0.02f, 1f);
 
+        [Header("Top-Down Boss Phase Damage Scale")]
+        [Range(0.1f, 1f)] [SerializeField] private float topDownDamageScale = 0.55f;
+        [SerializeField] private float topDownHoldDuration = 1.1f;
+
         [Header("Heal Vignette Settings")]
         [Range(0f, 1f)] [SerializeField] private float healVignetteIntensity = 0.32f;
         [SerializeField] private float healHoldDuration = 0.45f;
@@ -104,7 +108,11 @@ namespace ProjectRac.Effects
 
         public void TriggerDamageVignette()
         {
-            ApplyVignettePulse(ComputeHealthScaledIntensity(), vignetteColor, holdDuration, fadeOutDuration);
+            bool inTopDown = ProjectRac.Interaction.BossTopDownPhaseController.IsAnyPhaseActive;
+            float intensity = ComputeHealthScaledIntensity();
+            if (inTopDown) intensity *= topDownDamageScale;
+            float hold = inTopDown ? topDownHoldDuration : holdDuration;
+            ApplyVignettePulse(intensity, vignetteColor, hold, fadeOutDuration);
         }
 
         public void TriggerHealVignette()

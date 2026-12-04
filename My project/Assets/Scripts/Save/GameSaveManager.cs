@@ -68,8 +68,25 @@ namespace ProjectRac.Save
             Debug.Log("[GameSaveManager] Arquivos de save anteriores removidos para Novo Jogo.");
         }
 
+        public static bool IsSavingBlocked()
+        {
+            var escapeDirector = UnityEngine.Object.FindAnyObjectByType<BossDefeatEscapeDirector>(FindObjectsInactive.Include);
+            if (escapeDirector != null && escapeDirector.EscapeActive) return true;
+
+            var keyInv = UnityEngine.Object.FindAnyObjectByType<PlayerKeyItemInventory>(FindObjectsInactive.Include);
+            if (keyInv != null && keyInv.HasItem(BossDefeatEscapeDirector.GoldenEntranceKeyId)) return true;
+
+            return false;
+        }
+
         public static bool SaveCurrentGame()
         {
+            if (IsSavingBlocked())
+            {
+                Debug.Log("[GameSaveManager] Salvamento bloqueado: fuga final após a chave da Boss já está ativa.");
+                return false;
+            }
+
             try
             {
                 GameSaveData data = CaptureCurrentState();

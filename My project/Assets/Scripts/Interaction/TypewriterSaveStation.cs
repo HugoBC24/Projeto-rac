@@ -11,6 +11,8 @@ namespace ProjectRac.Interaction
         [SerializeField] private string firstReadPromptText = "[E] Ler Diário";
         [SerializeField] private string promptText = "[E] Salvar Jogo (Diário)";
         [SerializeField] private string savedMessage = "Progresso registrado no Diário!";
+        [SerializeField] private string blockedPromptText = "Não há tempo para salvar! Fuja da mansão!";
+        [SerializeField] private string blockedMessage = "A mansão está desmoronando! Não é mais possível salvar!";
         [SerializeField] private float saveCooldown = 1.0f;
 
         [Header("First Interaction Note (Editable)")]
@@ -69,10 +71,20 @@ namespace ProjectRac.Interaction
             _hasReadFirstTime = true;
         }
 
-        public string GetInteractionPrompt() => _hasReadFirstTime ? promptText : firstReadPromptText;
+        public string GetInteractionPrompt()
+        {
+            if (GameSaveManager.IsSavingBlocked()) return blockedPromptText;
+            return _hasReadFirstTime ? promptText : firstReadPromptText;
+        }
 
         public void Interact()
         {
+            if (GameSaveManager.IsSavingBlocked())
+            {
+                FindAnyObjectByType<CrosshairHUD>()?.ShowTemporaryMessage(blockedMessage, 3.0f);
+                return;
+            }
+
             if (!_hasReadFirstTime)
             {
                 var noteUI = FindAnyObjectByType<NoteInspectionUI>(FindObjectsInactive.Include);

@@ -17,6 +17,9 @@ namespace ProjectRac.Enemy
         [SerializeField] private bool relentlessChase = false;
         [SerializeField] private float detectionRadius = 14.0f;
         [SerializeField] private float loseTargetRadius = 22.0f;
+        [SerializeField] private float lostSightReturnToPatrolTime = 6.0f;
+        [SerializeField] private float maxFloorDetectionDeltaY = 2.6f;
+        [SerializeField] private LayerMask losObstructionLayers = ~0;
         [SerializeField] private float patrolRadius = 12.0f;
         [SerializeField] private float patrolWaitTime = 3.5f;
         [SerializeField] private float patrolWaitMaxTime = 5.5f;
@@ -41,8 +44,8 @@ namespace ProjectRac.Enemy
         private EnemyMeleeAnimator _meleeAnimator;
         private PlayerHealth _playerHealth;
         private Vector3 _spawnOrigin;
-        private float _stateTimer, _stuckTimer, _currentWaitDuration, _lastAttackTime = -999f;
-        private bool _isAttacking, _ambushHeld, _isPatrolWaiting, _initialized;
+        private float _stateTimer, _stuckTimer, _lostSightTimer, _nextPerceptionTime, _currentWaitDuration, _lastAttackTime = -999f;
+        private bool _isAttacking, _ambushHeld, _isPatrolWaiting, _hasLineOfSight, _initialized;
 
         private void Awake()
         {
@@ -109,6 +112,9 @@ namespace ProjectRac.Enemy
             _ambushHeld = false;
             startInIdle = false;
             relentlessChase = false;
+            _lostSightTimer = 0f;
+            _stuckTimer = 0f;
+            _hasLineOfSight = false;
             _health?.SetInvulnerable(false);
             ResolveTarget();
             TransitionToState(AIState.Patrol);
@@ -120,6 +126,14 @@ namespace ProjectRac.Enemy
             if (targetPlayer == null) { ResolveTarget(); if (targetPlayer == null) return; }
 
             float dist = Vector3.Distance(transform.position, targetPlayer.position);
+            if (!_ambushHeld && Time.time >= _nextPerceptionTime)
+            {
+                _nextPerceptionTime = Time.time + 0.15f;
+                bool sameFloor = Mathf.Abs(targetPlayer.position.y - transform.position.y) <= maxFloorDetectionDeltaY;
+                _hasLineOfSight = sameFloor && dist <= loseTargetRadius
+                    && EnemyPerception.HasLineOfSight(transform, targetPlayer, losObstructionLayers);
+            }
+
             switch (currentState)
             {
                 case AIState.Idle:
@@ -134,7 +148,13 @@ namespace ProjectRac.Enemy
 
         private void UpdatePatrol(float distToPlayer)
         {
-            if (distToPlayer <= detectionRadius) { _isPatrolWaiting = false; TransitionToState(AIState.Chase); return; }
+            if (distToPlayer <= detectionRadius && _hasLineOfSight)
+            {
+                _isPatrolWaiting = false;
+                _lostSightTimer = 0f;
+                TransitionToState(AIState.Chase);
+                return;
+            }
             if (!_agent.isOnNavMesh || _agent.pathPending) return;
 
             if (_isPatrolWaiting)
@@ -196,7 +216,23 @@ namespace ProjectRac.Enemy
 
         private void UpdateChase(float distToPlayer)
         {
-            if (!relentlessChase && distToPlayer > loseTargetRadius) { TransitionToState(AIState.Patrol); return; }
+            if (!relentlessChase)
+            {
+                if (_hasLineOfSight)
+                {
+                    _lostSightTimer = 0f;
+                }
+                else
+                {
+                    _lostSightTimer += Time.deltaTime;
+                    if (distToPlayer > loseTargetRadius || _lostSightTimer >= lostSightReturnToPatrolTime)
+                    {
+                        _lostSightTimer = 0f;
+                        TransitionToState(AIState.Patrol);
+                        return;
+                    }
+                }
+            }
             if (distToPlayer <= attackRange) { TransitionToState(AIState.Attack); return; }
             if (_agent.isOnNavMesh) { _agent.isStopped = false; _agent.SetDestination(targetPlayer.position); }
         }

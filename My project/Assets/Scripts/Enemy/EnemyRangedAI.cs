@@ -19,6 +19,7 @@ namespace ProjectRac.Enemy
         [SerializeField] private bool disableRetreat = false;
         [SerializeField] private float detectionRadius = 20f;
         [SerializeField] private float loseTargetRadius = 28f;
+        [SerializeField] private float lostSightReturnToPatrolTime = 6.0f;
         [SerializeField] private float attackRange = 15f;
         [SerializeField] private float attackExitRange = 18f;
         [SerializeField] private float retreatRange = 5.5f;
@@ -71,7 +72,7 @@ namespace ProjectRac.Enemy
         private MaterialPropertyBlock _muzzleBlock;
         private Vector3 _spawnOrigin, _lastKnownPlayerPos;
         private bool _hasLineOfSight, _hasSeenPlayer, _isFiring, _encounterHeld, _isPatrolWaiting, _initialized;
-        private float _stateTimer, _stuckTimer, _currentWaitDuration, _nextPerceptionTime, _nextRepathTime, _lastFireTime = -999f;
+        private float _stateTimer, _stuckTimer, _lostSightTimer, _currentWaitDuration, _nextPerceptionTime, _nextRepathTime, _lastFireTime = -999f;
 
         private void Awake()
         {
@@ -150,6 +151,11 @@ namespace ProjectRac.Enemy
             _encounterHeld = false;
             startInIdle = false;
             relentlessChase = false;
+            _hasSeenPlayer = false;
+            _hasLineOfSight = false;
+            _lostSightTimer = 0f;
+            _stuckTimer = 0f;
+            _isFiring = false;
             _health?.SetInvulnerable(false);
             ResolveReferences();
             TransitionToState(RangedAIState.Patrol);
@@ -252,11 +258,24 @@ namespace ProjectRac.Enemy
 
         private void UpdateChase(float dist)
         {
-            if (!relentlessChase && dist > loseTargetRadius && !_hasLineOfSight)
+            if (!relentlessChase)
             {
-                _hasSeenPlayer = false;
-                TransitionToState(RangedAIState.Patrol);
-                return;
+                if (_hasLineOfSight)
+                {
+                    _lostSightTimer = 0f;
+                }
+                else
+                {
+                    _lostSightTimer += Time.deltaTime;
+                    bool reachedLastKnown = _hasSeenPlayer && Vector3.Distance(transform.position, _lastKnownPlayerPos) <= 1.8f;
+                    if (dist > loseTargetRadius || _lostSightTimer >= lostSightReturnToPatrolTime || (reachedLastKnown && _lostSightTimer >= 1.5f))
+                    {
+                        _hasSeenPlayer = false;
+                        _lostSightTimer = 0f;
+                        TransitionToState(RangedAIState.Patrol);
+                        return;
+                    }
+                }
             }
 
             if (_hasLineOfSight && dist <= attackRange)

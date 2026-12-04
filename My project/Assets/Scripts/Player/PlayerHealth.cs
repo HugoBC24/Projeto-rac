@@ -21,6 +21,7 @@ namespace ProjectRac.Player
 
         public event Action<float, float> OnHealthChanged;
         public event Action OnPlayerDamaged;
+        public event Action OnPlayerHealed;
         public event Action OnPlayerDied;
 
         private CharacterController _characterController;
@@ -61,8 +62,13 @@ namespace ProjectRac.Player
         {
             if (_isDead || amount <= 0f) return;
 
+            float previous = CurrentHealth;
             CurrentHealth = Mathf.Min(maxHealth, CurrentHealth + amount);
             OnHealthChanged?.Invoke(CurrentHealth, maxHealth);
+            if (CurrentHealth > previous + 0.01f)
+            {
+                OnPlayerHealed?.Invoke();
+            }
         }
 
         public void SetRespawnPosition(Vector3 position)

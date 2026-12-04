@@ -15,6 +15,7 @@ GameObject:
   - component: {fileID: 229669931171000043}
   - component: {fileID: 8568823002118798725}
   - component: {fileID: 3845346033007962651}
+  - component: {fileID: 5917614484620017006}
   m_Layer: 0
   m_Name: Boneca_MeleeEnemy
   m_TagString: Untagged
@@ -117,6 +118,7 @@ MonoBehaviour:
   loseTargetRadius: 22
   patrolRadius: 12
   patrolWaitTime: 2
+  patrolWaitMaxTime: 5.5
   patrolSpeed: 2.6
   chaseSpeed: 5.4
   attackRange: 1.8
@@ -154,6 +156,25 @@ MonoBehaviour:
   detectRadius: 1.25
   forwardOffset: 0.85
   chestHeight: 1
+--- !u!114 &5917614484620017006
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2641096601471214571}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 02874ec98dea32e46b559bc4f33f1e6a, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::ProjectRac.Enemy.EnemyFootstepAudio
+  stepClip: {fileID: 8300000, guid: bb3c233f28468ea41bd45bc174f20845, type: 3}
+  baseStepInterval: 0.4
+  minStepInterval: 0.22
+  referenceWalkSpeed: 2.6
+  stepVolume: 0.78
+  pitchRange: {x: 0.98, y: 1.14}
+  maxHearingDistance: 20
 --- !u!1001 &2758554539585109987
 PrefabInstance:
   m_ObjectHideFlags: 0

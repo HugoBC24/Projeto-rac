@@ -46,6 +46,7 @@ GameObject:
   - component: {fileID: 7190104325400314427}
   - component: {fileID: 1442514910846850137}
   - component: {fileID: 5998900578604594366}
+  - component: {fileID: 3382430414667486761}
   m_Layer: 0
   m_Name: Mordomo_RangedEnemy
   m_TagString: Untagged
@@ -145,6 +146,8 @@ MonoBehaviour:
   currentState: 1
   startInIdle: 0
   relentlessChase: 0
+  alwaysFacePlayer: 0
+  disableRetreat: 0
   detectionRadius: 20
   loseTargetRadius: 28
   attackRange: 15
@@ -153,6 +156,7 @@ MonoBehaviour:
   retreatSafeRange: 8
   patrolRadius: 10
   patrolWaitTime: 2.2
+  patrolWaitMaxTime: 5.5
   perceptionInterval: 0.15
   losObstructionLayers:
     serializedVersion: 2
@@ -169,6 +173,7 @@ MonoBehaviour:
   projectilePool: {fileID: 0}
   customEnemyPrefab: {fileID: 0}
   firePointOverride: {fileID: 0}
+  multiFirePoints: []
 --- !u!114 &1442514910846850137
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -200,6 +205,25 @@ MonoBehaviour:
   detectRadius: 1.25
   forwardOffset: 0.85
   chestHeight: 1
+--- !u!114 &3382430414667486761
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1379903216847064865}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 02874ec98dea32e46b559bc4f33f1e6a, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::ProjectRac.Enemy.EnemyFootstepAudio
+  stepClip: {fileID: 8300000, guid: 4384300dc278cf44d9289b2e9ca1655d, type: 3}
+  baseStepInterval: 0.66
+  minStepInterval: 0.34
+  referenceWalkSpeed: 2.6
+  stepVolume: 0.85
+  pitchRange: {x: 0.86, y: 0.96}
+  maxHearingDistance: 20
 --- !u!1001 &6484293277772061729
 PrefabInstance:
   m_ObjectHideFlags: 0

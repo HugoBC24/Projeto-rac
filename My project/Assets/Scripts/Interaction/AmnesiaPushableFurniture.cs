@@ -43,6 +43,7 @@ namespace ProjectRac.Interaction
             _rb.linearDamping = 10f;
             _rb.angularDamping = 10f;
             _rb.useGravity = false;
+            _rb.isKinematic = true;
             _rb.collisionDetectionMode = CollisionDetectionMode.Continuous;
             _rb.constraints = RigidbodyConstraints.FreezePositionY
                             | RigidbodyConstraints.FreezeRotationX
@@ -181,6 +182,7 @@ namespace ProjectRac.Interaction
         public void SimulatePushStep(Vector3 worldVelocity)
         {
             if (_rb == null) return;
+            if (_rb.isKinematic) _rb.isKinematic = false;
             _rb.linearVelocity = new Vector3(worldVelocity.x, 0f, worldVelocity.z);
         }
 
@@ -188,6 +190,7 @@ namespace ProjectRac.Interaction
         {
             _isGrabbed = true;
             _pendingMouseVelocity = Vector3.zero;
+            if (_rb != null) _rb.isKinematic = false;
             if (_cameraLook != null) _cameraLook.enabled = false;
             _crosshairHUD?.SetTargetingInteractable(true, holdingPrompt);
         }
@@ -196,6 +199,15 @@ namespace ProjectRac.Interaction
         {
             _isGrabbed = false;
             _pendingMouseVelocity = Vector3.zero;
+            if (_rb != null)
+            {
+                if (!_rb.isKinematic)
+                {
+                    _rb.linearVelocity = Vector3.zero;
+                    _rb.angularVelocity = Vector3.zero;
+                }
+                _rb.isKinematic = true;
+            }
             if (_cameraLook != null) _cameraLook.enabled = true;
             ClearHoverPrompt();
         }
@@ -220,6 +232,11 @@ namespace ProjectRac.Interaction
         private void UpdateScrapeAudio()
         {
             if (_audioSource == null || scrapeSound == null) return;
+            if (_rb == null || _rb.isKinematic)
+            {
+                if (_audioSource.isPlaying) _audioSource.Stop();
+                return;
+            }
 
             float speed = new Vector3(_rb.linearVelocity.x, 0f, _rb.linearVelocity.z).magnitude;
             if (speed > 0.08f)

@@ -88,6 +88,12 @@ namespace ProjectRac.Weapons
                     SelectSlot(2);
                     return;
                 }
+
+                if ((kb[Key.Digit3].wasPressedThisFrame || kb[Key.Numpad3].wasPressedThisFrame) && activeSlot != 0)
+                {
+                    SelectSlot(0);
+                    return;
+                }
             }
 
             var mouse = Mouse.current;

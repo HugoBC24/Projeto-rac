@@ -24,7 +24,8 @@ namespace ProjectRac.Enemy
         [SerializeField] private float retreatRange = 5.5f;
         [SerializeField] private float retreatSafeRange = 8.0f;
         [SerializeField] private float patrolRadius = 10f;
-        [SerializeField] private float patrolWaitTime = 2.2f;
+        [SerializeField] private float patrolWaitTime = 3.5f;
+        [SerializeField] private float patrolWaitMaxTime = 5.5f;
         [SerializeField] private float perceptionInterval = 0.15f;
         [SerializeField] private LayerMask losObstructionLayers = ~0;
 
@@ -50,6 +51,7 @@ namespace ProjectRac.Enemy
         public RangedAIState CurrentState => currentState;
         public bool HasLineOfSight => _hasLineOfSight;
         public bool IsFiring => _isFiring;
+        public bool IsPatrolWaiting => _isPatrolWaiting;
         public float AttackCycleDuration => Mathf.Max(0.35f, fireCooldown);
         public Transform FirePoint => _firePoint;
         public event Action OnAttackStarted;
@@ -60,8 +62,8 @@ namespace ProjectRac.Enemy
         private Renderer _muzzleRenderer;
         private MaterialPropertyBlock _muzzleBlock;
         private Vector3 _spawnOrigin, _lastKnownPlayerPos;
-        private bool _hasLineOfSight, _hasSeenPlayer, _isFiring, _encounterHeld, _initialized;
-        private float _stateTimer, _stuckTimer, _nextPerceptionTime, _nextRepathTime, _lastFireTime = -999f;
+        private bool _hasLineOfSight, _hasSeenPlayer, _isFiring, _encounterHeld, _isPatrolWaiting, _initialized;
+        private float _stateTimer, _stuckTimer, _currentWaitDuration, _nextPerceptionTime, _nextRepathTime, _lastFireTime = -999f;
 
         private void Awake()
         {
@@ -180,8 +182,23 @@ namespace ProjectRac.Enemy
 
         private void UpdatePatrol(float dist)
         {
-            if (dist <= detectionRadius && _hasLineOfSight) { TransitionToState(RangedAIState.Chase); return; }
+            if (dist <= detectionRadius && _hasLineOfSight) { _isPatrolWaiting = false; TransitionToState(RangedAIState.Chase); return; }
             if (!_agent.isOnNavMesh || _agent.pathPending) return;
+
+            if (_isPatrolWaiting)
+            {
+                _agent.isStopped = true;
+                _stateTimer += Time.deltaTime;
+                if (_stateTimer >= _currentWaitDuration)
+                {
+                    _isPatrolWaiting = false;
+                    _stateTimer = 0f;
+                    _agent.isStopped = false;
+                    SetRandomPatrolDestination();
+                }
+                return;
+            }
+
             if (!_agent.hasPath || _agent.pathStatus == NavMeshPathStatus.PathInvalid)
             {
                 _stuckTimer = 0f;
@@ -189,7 +206,7 @@ namespace ProjectRac.Enemy
                 return;
             }
 
-            if (_agent.remainingDistance > _agent.stoppingDistance + 0.35f)
+            if (_agent.remainingDistance > _agent.stoppingDistance + 0.45f)
             {
                 if (_agent.velocity.sqrMagnitude < 0.04f)
                 {
@@ -197,7 +214,7 @@ namespace ProjectRac.Enemy
                     if (_stuckTimer >= 1.5f)
                     {
                         _stuckTimer = 0f;
-                        SetRandomPatrolDestination();
+                        BeginPatrolIdleWait();
                     }
                 }
                 else
@@ -208,11 +225,20 @@ namespace ProjectRac.Enemy
             }
 
             _stuckTimer = 0f;
-            _stateTimer += Time.deltaTime;
-            if (_stateTimer >= patrolWaitTime)
+            BeginPatrolIdleWait();
+        }
+
+        private void BeginPatrolIdleWait()
+        {
+            _isPatrolWaiting = true;
+            _stateTimer = 0f;
+            float minW = Mathf.Max(1.5f, patrolWaitTime);
+            float maxW = Mathf.Max(minW, patrolWaitMaxTime);
+            _currentWaitDuration = UnityEngine.Random.Range(minW, maxW);
+            if (_agent != null && _agent.isOnNavMesh)
             {
-                _stateTimer = 0f;
-                SetRandomPatrolDestination();
+                _agent.isStopped = true;
+                _agent.ResetPath();
             }
         }
 
@@ -331,6 +357,7 @@ namespace ProjectRac.Enemy
         {
             currentState = newState;
             _stateTimer = 0f;
+            _isPatrolWaiting = false;
             _nextRepathTime = 0f;
             if (_agent == null || !_agent.isOnNavMesh) return;
 

@@ -21,23 +21,41 @@ namespace ProjectRac.Player
         [SerializeField] private float groundedRadius = 0.24f;
         [SerializeField] private LayerMask groundLayers = ~0;
 
+        [Header("Footstep Audio")]
+        [SerializeField] private AudioClip[] footstepClips;
+        [SerializeField] private float walkStepInterval = 0.48f;
+        [SerializeField] private float sprintStepInterval = 0.29f;
+        [Range(0f, 1f)] [SerializeField] private float walkStepVolume = 0.45f;
+        [Range(0f, 1f)] [SerializeField] private float sprintStepVolume = 0.72f;
+
         public bool IsGrounded => _isGrounded;
         public float JumpHeight => jumpHeight;
+        public AudioClip[] FootstepClips => footstepClips;
 
         private CharacterController _characterController;
         private PlayerInputHandler _inputHandler;
         private PlayerStamina _stamina;
+        private AudioSource _footstepSource;
         private readonly Collider[] _groundHits = new Collider[8];
         private Vector3 _velocity;
         private float _currentSpeed;
+        private float _stepTimer;
         private float _lastJumpTime = -999f;
         private bool _isGrounded;
+        private bool _isSprintingNow;
 
         private void Awake()
         {
             _characterController = GetComponent<CharacterController>();
             _inputHandler = GetComponent<PlayerInputHandler>();
             _stamina = GetComponent<PlayerStamina>();
+            _footstepSource = GetComponent<AudioSource>();
+            if (_footstepSource == null)
+            {
+                _footstepSource = gameObject.AddComponent<AudioSource>();
+                _footstepSource.spatialBlend = 0f;
+                _footstepSource.playOnAwake = false;
+            }
         }
 
         private void Update()
@@ -45,6 +63,7 @@ namespace ProjectRac.Player
             CheckGrounded();
             HandleMovement();
             HandleJumpAndGravity();
+            HandleFootsteps();
         }
 
         public void SetJumpHeight(float newJumpHeight)
@@ -101,11 +120,35 @@ namespace ProjectRac.Player
                 isActuallySprinting = _stamina != null ? _stamina.TryConsumeSprint(Time.deltaTime) : true;
             }
 
+            _isSprintingNow = isActuallySprinting;
             float targetSpeed = input == Vector2.zero ? 0f : (isActuallySprinting ? sprintSpeed : walkSpeed);
             _currentSpeed = Mathf.Lerp(_currentSpeed, targetSpeed, Time.deltaTime * acceleration);
 
             Vector3 moveDirection = transform.right * input.x + transform.forward * input.y;
             _characterController.Move(moveDirection * (_currentSpeed * Time.deltaTime));
+        }
+
+        private void HandleFootsteps()
+        {
+            if (footstepClips == null || footstepClips.Length == 0 || _footstepSource == null) return;
+            if (!_isGrounded || _currentSpeed < 0.8f || _inputHandler.MoveInput == Vector2.zero)
+            {
+                _stepTimer = 0f;
+                return;
+            }
+
+            float interval = _isSprintingNow ? sprintStepInterval : walkStepInterval;
+            _stepTimer += Time.deltaTime;
+            if (_stepTimer >= interval)
+            {
+                _stepTimer = 0f;
+                AudioClip clip = footstepClips[Random.Range(0, footstepClips.Length)];
+                if (clip != null)
+                {
+                    _footstepSource.pitch = _isSprintingNow ? Random.Range(1.06f, 1.18f) : Random.Range(0.92f, 1.04f);
+                    _footstepSource.PlayOneShot(clip, _isSprintingNow ? sprintStepVolume : walkStepVolume);
+                }
+            }
         }
 
         private void HandleJumpAndGravity()

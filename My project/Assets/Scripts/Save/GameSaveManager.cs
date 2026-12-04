@@ -224,6 +224,7 @@ namespace ProjectRac.Save
             CollectInactivePaths<SlingshotPickup>(data.collectedPickupNames);
             CollectInactivePaths<ShotgunPickup>(data.collectedPickupNames);
             CollectInactivePaths<SlingshotAmmoPickup>(data.collectedPickupNames);
+            CollectInactivePaths<HealthItemPickup>(data.collectedPickupNames);
             // Clock pieces & keys can start inactive inside unsolved puzzle compartments,
             // so only mark them collected when explicitly picked up or present in collectedKeyItemIds.
             foreach (var cp in UnityEngine.Object.FindObjectsByType<ClockPiecePickup>(FindObjectsInactive.Include))
@@ -441,6 +442,7 @@ namespace ProjectRac.Save
                 DisableMatchingPaths<SlingshotPickup>(set);
                 DisableMatchingPaths<ShotgunPickup>(set);
                 DisableMatchingPaths<SlingshotAmmoPickup>(set);
+                DisableMatchingPaths<HealthItemPickup>(set);
                 DisableMatchingPaths<ClockPiecePickup>(set);
                 DisableMatchingPaths<KeyItemPickup>(set);
             }

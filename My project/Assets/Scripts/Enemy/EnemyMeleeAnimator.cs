@@ -95,9 +95,9 @@ namespace ProjectRac.Enemy
                     return StateIdle;
 
                 case EnemyMeleeAI.AIState.Patrol:
-                    if (_agent == null || _agent.isStopped) return StateIdle;
+                    if (_ai.IsPatrolWaiting || _agent == null || _agent.isStopped) return StateIdle;
                     bool moving = _agent.velocity.sqrMagnitude >= walkVelocityThreshold * walkVelocityThreshold
-                               || (_agent.hasPath && _agent.remainingDistance > _agent.stoppingDistance + 0.35f);
+                               || (_agent.hasPath && _agent.remainingDistance > _agent.stoppingDistance + 0.45f);
                     return moving ? StateWalk : StateIdle;
 
                 case EnemyMeleeAI.AIState.Chase:

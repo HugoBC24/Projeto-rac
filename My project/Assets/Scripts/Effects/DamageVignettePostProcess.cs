@@ -18,13 +18,21 @@ namespace ProjectRac.Effects
         [Range(0.01f, 1f)] [SerializeField] private float vignetteSmoothness = 0.42f;
         [SerializeField] private Color vignetteColor = new Color(0.32f, 0.02f, 0.02f, 1f);
 
+        [Header("Heal Vignette Settings")]
+        [Range(0f, 1f)] [SerializeField] private float healVignetteIntensity = 0.32f;
+        [SerializeField] private float healHoldDuration = 0.45f;
+        [SerializeField] private float healFadeOutDuration = 1.15f;
+        [SerializeField] private Color healVignetteColor = new Color(0.06f, 0.36f, 0.14f, 1f);
+
         public float CurrentIntensity => _vignette != null ? _vignette.intensity.value : 0f;
+        public Color CurrentColor => _vignette != null ? _vignette.color.value : Color.black;
         public float RemainingHoldTime => _holdTimer;
 
         private Volume _volume;
         private VolumeProfile _runtimeProfile;
         private Vignette _vignette;
         private float _holdTimer;
+        private float _activeFadeDuration;
         private float _peakIntensity;
         private float _currentIntensity;
         private bool _active;
@@ -41,6 +49,7 @@ namespace ProjectRac.Effects
             if (playerHealth != null)
             {
                 playerHealth.OnPlayerDamaged += HandlePlayerDamaged;
+                playerHealth.OnPlayerHealed += HandlePlayerHealed;
             }
         }
 
@@ -49,6 +58,7 @@ namespace ProjectRac.Effects
             if (playerHealth != null)
             {
                 playerHealth.OnPlayerDamaged -= HandlePlayerDamaged;
+                playerHealth.OnPlayerHealed -= HandlePlayerHealed;
             }
         }
 
@@ -94,15 +104,26 @@ namespace ProjectRac.Effects
 
         public void TriggerDamageVignette()
         {
-            _peakIntensity = ComputeHealthScaledIntensity();
+            ApplyVignettePulse(ComputeHealthScaledIntensity(), vignetteColor, holdDuration, fadeOutDuration);
+        }
+
+        public void TriggerHealVignette()
+        {
+            ApplyVignettePulse(healVignetteIntensity, healVignetteColor, healHoldDuration, healFadeOutDuration);
+        }
+
+        private void ApplyVignettePulse(float intensity, Color color, float hold, float fade)
+        {
+            _peakIntensity = intensity;
             _currentIntensity = _peakIntensity;
-            _holdTimer = holdDuration;
+            _holdTimer = hold;
+            _activeFadeDuration = fade;
             _active = true;
 
             if (_vignette != null)
             {
                 _vignette.intensity.value = _currentIntensity;
-                _vignette.color.value = vignetteColor;
+                _vignette.color.value = color;
                 _vignette.smoothness.value = vignetteSmoothness;
             }
 
@@ -129,6 +150,11 @@ namespace ProjectRac.Effects
             TriggerDamageVignette();
         }
 
+        private void HandlePlayerHealed()
+        {
+            TriggerHealVignette();
+        }
+
         private void Update()
         {
             if (!_active || _volume == null || _vignette == null) return;
@@ -140,7 +166,8 @@ namespace ProjectRac.Effects
                 return;
             }
 
-            float fadeSpeed = fadeOutDuration > 0.01f ? (_peakIntensity / fadeOutDuration) : _peakIntensity;
+            float fadeDur = _activeFadeDuration > 0.01f ? _activeFadeDuration : fadeOutDuration;
+            float fadeSpeed = fadeDur > 0.01f ? (_peakIntensity / fadeDur) : _peakIntensity;
             _currentIntensity = Mathf.MoveTowards(_currentIntensity, 0f, fadeSpeed * Time.deltaTime);
             _vignette.intensity.value = _currentIntensity;
 

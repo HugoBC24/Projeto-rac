@@ -18,7 +18,8 @@ namespace ProjectRac.Enemy
         [SerializeField] private float detectionRadius = 14.0f;
         [SerializeField] private float loseTargetRadius = 22.0f;
         [SerializeField] private float patrolRadius = 12.0f;
-        [SerializeField] private float patrolWaitTime = 2.0f;
+        [SerializeField] private float patrolWaitTime = 3.5f;
+        [SerializeField] private float patrolWaitMaxTime = 5.5f;
 
         [Header("Speeds & Melee Attack")]
         [SerializeField] private float patrolSpeed = 2.6f;
@@ -33,14 +34,15 @@ namespace ProjectRac.Enemy
 
         public AIState CurrentState => currentState;
         public bool IsAmbushHeld => _ambushHeld;
+        public bool IsPatrolWaiting => _isPatrolWaiting;
 
         private NavMeshAgent _agent;
         private EnemyHealth _health;
         private EnemyMeleeAnimator _meleeAnimator;
         private PlayerHealth _playerHealth;
         private Vector3 _spawnOrigin;
-        private float _stateTimer, _stuckTimer, _lastAttackTime = -999f;
-        private bool _isAttacking, _ambushHeld, _initialized;
+        private float _stateTimer, _stuckTimer, _currentWaitDuration, _lastAttackTime = -999f;
+        private bool _isAttacking, _ambushHeld, _isPatrolWaiting, _initialized;
 
         private void Awake()
         {
@@ -132,8 +134,23 @@ namespace ProjectRac.Enemy
 
         private void UpdatePatrol(float distToPlayer)
         {
-            if (distToPlayer <= detectionRadius) { TransitionToState(AIState.Chase); return; }
+            if (distToPlayer <= detectionRadius) { _isPatrolWaiting = false; TransitionToState(AIState.Chase); return; }
             if (!_agent.isOnNavMesh || _agent.pathPending) return;
+
+            if (_isPatrolWaiting)
+            {
+                _agent.isStopped = true;
+                _stateTimer += Time.deltaTime;
+                if (_stateTimer >= _currentWaitDuration)
+                {
+                    _isPatrolWaiting = false;
+                    _stateTimer = 0f;
+                    _agent.isStopped = false;
+                    SetRandomPatrolDestination();
+                }
+                return;
+            }
+
             if (!_agent.hasPath || _agent.pathStatus == NavMeshPathStatus.PathInvalid)
             {
                 _stuckTimer = 0f;
@@ -141,7 +158,7 @@ namespace ProjectRac.Enemy
                 return;
             }
 
-            if (_agent.remainingDistance > _agent.stoppingDistance + 0.35f)
+            if (_agent.remainingDistance > _agent.stoppingDistance + 0.45f)
             {
                 if (_agent.velocity.sqrMagnitude < 0.04f)
                 {
@@ -149,7 +166,7 @@ namespace ProjectRac.Enemy
                     if (_stuckTimer >= 1.5f)
                     {
                         _stuckTimer = 0f;
-                        SetRandomPatrolDestination();
+                        BeginPatrolIdleWait();
                     }
                 }
                 else
@@ -160,8 +177,21 @@ namespace ProjectRac.Enemy
             }
 
             _stuckTimer = 0f;
-            _stateTimer += Time.deltaTime;
-            if (_stateTimer >= patrolWaitTime) { _stateTimer = 0f; SetRandomPatrolDestination(); }
+            BeginPatrolIdleWait();
+        }
+
+        private void BeginPatrolIdleWait()
+        {
+            _isPatrolWaiting = true;
+            _stateTimer = 0f;
+            float minW = Mathf.Max(1.5f, patrolWaitTime);
+            float maxW = Mathf.Max(minW, patrolWaitMaxTime);
+            _currentWaitDuration = Random.Range(minW, maxW);
+            if (_agent != null && _agent.isOnNavMesh)
+            {
+                _agent.isStopped = true;
+                _agent.ResetPath();
+            }
         }
 
         private void UpdateChase(float distToPlayer)
@@ -202,6 +232,7 @@ namespace ProjectRac.Enemy
         {
             currentState = newState;
             _stateTimer = 0f;
+            _isPatrolWaiting = false;
             if (_agent == null || !_agent.isOnNavMesh) return;
 
             if (currentState == AIState.Idle || currentState == AIState.Attack)

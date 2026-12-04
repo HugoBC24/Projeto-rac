@@ -211,6 +211,7 @@ namespace ProjectRac.Interaction
 
         private void StartBossCombat(Transform playerTransform)
         {
+            ProjectRac.Audio.MansionMusicController.Instance?.StartBossMusic();
             if (bossEnemy != null && playerTransform != null)
             {
                 bossEnemy.StartRelentlessChase(playerTransform);
